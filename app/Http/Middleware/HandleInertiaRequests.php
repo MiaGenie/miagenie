@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Configs\SupportConfig;
 use App\Genie\Posts\GenieTag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -32,9 +33,6 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * Determine the current asset version.
-     *
-     * @param Request $request
-     * @return string|null
      */
     public function version(Request $request): ?string
     {
@@ -47,9 +45,6 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * Define the props that are shared by default.
-     *
-     * @param Request $request
-     * @return array
      */
     public function share(Request $request): array
     {
@@ -58,7 +53,7 @@ class HandleInertiaRequests extends Middleware
             'ziggy' => function () use ($request) {
                 return array_merge((new Ziggy)->filter(['genie.*', 'mixpost.*', 'mixpost_e.*'])->toArray(), [
                     'location' => $request->url(),
-                    'workspace_id' => self::getWorkspaceId($request)
+                    'workspace_id' => self::getWorkspaceId($request),
                 ]);
             },
             'broadcast' => Broadcast::echoOptions(),
@@ -78,7 +73,8 @@ class HandleInertiaRequests extends Middleware
             'genie' => [
                 'core_path' => 'genie',
                 'mime_types' => Config::get('genie.mime_types'),
-                'system_tag' => GenieTag::NAME
+                'system_tag' => GenieTag::NAME,
+                'support_email' => fn () => app(SupportConfig::class)->email(),
             ],
             'mixpost' => [
                 'core_path' => Util::corePath(),
@@ -91,10 +87,10 @@ class HandleInertiaRequests extends Middleware
                 ],
                 'theme' => [
                     'logo' => Theme::config()->get('logo_url'),
-                    'colors' => Theme::colors()
+                    'colors' => Theme::colors(),
                 ],
                 'features' => [
-                    'api_access_tokens' => Features::isApiAccessTokenEnabled()
+                    'api_access_tokens' => Features::isApiAccessTokenEnabled(),
                 ],
                 'enterpriseConsole' => [
                     'url' => Mixpost::getEnterpriseConsoleUrl(),
@@ -108,25 +104,18 @@ class HandleInertiaRequests extends Middleware
                     'multiple_workspace_enabled' => Mixpost::getMultipleWorkspaceEnabled(),
                     'is_system_webhook_enabled' => Mixpost::isSystemWebhookEnabled(),
                 ],
-            ]
+            ],
         ]);
     }
 
-    /**
-     * @param Request $request
-     * @return bool
-     */
     protected static function isAdminConsole(Request $request): bool
     {
         return $request->route() && Str::contains($request->route()->getPrefix(), 'genie/admin');
     }
 
-    /**
-     * @return array
-     */
     protected function auth(): array
     {
-        if (!self::getAuthGuard()->check()) {
+        if (! self::getAuthGuard()->check()) {
             return [
                 'user' => null,
                 'workspaces' => [],
@@ -138,7 +127,7 @@ class HandleInertiaRequests extends Middleware
 
         // If `Auth Middleware` was not resolved first
         // return empty auth
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             return [];
         }
 
@@ -150,10 +139,6 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    /**
-     * @param Request $request
-     * @return object|string|null
-     */
     protected function getWorkspaceId(Request $request): object|string|null
     {
         // Exclude from Admin Console

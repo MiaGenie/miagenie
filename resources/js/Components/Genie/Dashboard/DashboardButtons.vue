@@ -8,10 +8,11 @@ import Lamp from "@/Icons/Genie/Lamp.vue";
 import Support from "@/Icons/Genie/Support.vue";
 import Grid from "@/Icons/Grid.vue";
 import DashboardButton from "@/Components/Button/Genie/DashboardButton.vue";
-import { router } from "@inertiajs/vue3";
+import { router, usePage } from "@inertiajs/vue3";
 
 const { t: $t } = useI18n();
 const workspaceCtx = inject("workspaceCtx");
+const page = usePage();
 
 const navigate = (page) => {
     switch (page) {
@@ -42,6 +43,9 @@ const navigate = (page) => {
                     workspace: workspaceCtx.id,
                 }),
             );
+            break;
+        case "support":
+            window.location.href = `mailto:${page.props.genie.support_email}`;
             break;
     }
 };
@@ -101,6 +105,7 @@ const navigate = (page) => {
                 </DashboardButton>
 
                 <DashboardButton
+                    @click="navigate('support')"
                     v-tooltip="$t('genie.support')"
                     colorStyle="support"
                 >

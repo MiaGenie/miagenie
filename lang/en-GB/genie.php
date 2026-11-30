@@ -34,6 +34,7 @@ return [
     'active' => 'Active',
     'checked' => 'Checked',
     'support' => 'Support',
+    'support_email' => 'Support email',
     'finish' => 'Finish',
 
     'close' => 'Close',

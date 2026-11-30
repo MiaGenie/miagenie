@@ -85,6 +85,22 @@ const save = () => {
                         </template>
                     </HorizontalGroup>
 
+                    <HorizontalGroup class="form-field mt-lg">
+                        <template #title>
+                            <label for="support_email">{{ $t('genie.support_email') }}</label>
+                        </template>
+
+                        <Input v-model="form.support.email"
+                               :error="form.errors['support.email'] !== undefined"
+                               id="support_email"
+                               type="email"
+                               placeholder="hello@miagenie.com"/>
+
+                        <template #footer>
+                            <Error :message="form.errors['support.email']"/>
+                        </template>
+                    </HorizontalGroup>
+
                     <PrimaryButton :disabled="form.processing" :isLoading="form.processing" type="submit" class="mt-lg">
                         {{ $t('general.save') }}
                     </PrimaryButton>

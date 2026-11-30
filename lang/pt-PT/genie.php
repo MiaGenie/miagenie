@@ -34,6 +34,7 @@ return [
     'active' => 'Ativo',
     'checked' => 'Marcado',
     'support' => 'Suporte',
+    'support_email' => 'E-mail de suporte',
     'finish' => 'Concluir',
 
     'close' => 'Fechar',
