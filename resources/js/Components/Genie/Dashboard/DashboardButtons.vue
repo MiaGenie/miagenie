@@ -14,8 +14,8 @@ const { t: $t } = useI18n();
 const workspaceCtx = inject("workspaceCtx");
 const page = usePage();
 
-const navigate = (page) => {
-    switch (page) {
+const navigate = (destination) => {
+    switch (destination) {
         case "briefing":
             router.get(
                 route("genie.briefings.wizard", {

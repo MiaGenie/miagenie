@@ -39,6 +39,7 @@ return [
 
     'close' => 'Close',
     'save' => 'Save',
+    'save_and_continue' => 'Save and continue',
     'undo' => 'Undo',
     'clone' => 'Clone',
     'clone_into' => 'Clone To',

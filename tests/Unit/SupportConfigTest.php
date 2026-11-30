@@ -64,6 +64,19 @@ class SupportConfigTest extends TestCase
         $this->assertSame(SupportConfig::DEFAULT_EMAIL, app(SupportConfig::class)->email());
     }
 
+    public function test_a_cleared_address_is_served_from_the_cache(): void
+    {
+        $this->submit('help@example.com');
+        $this->submit(null);
+
+        DB::enableQueryLog();
+
+        app(SupportConfig::class)->email();
+        app(SupportConfig::class)->email();
+
+        $this->assertSame([], DB::getQueryLog());
+    }
+
     public function test_an_invalid_address_is_refused_and_nothing_is_saved(): void
     {
         try {

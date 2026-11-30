@@ -144,7 +144,7 @@ const approve = () => {
                     <template #icon>
                         <Check/>
                     </template>
-                    {{ $t('genie.save') }}
+                    {{ $t('genie.save_and_continue') }}
                 </PrimaryButton>
             </div>
 

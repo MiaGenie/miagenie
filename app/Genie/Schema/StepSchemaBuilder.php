@@ -236,6 +236,7 @@ class StepSchemaBuilder
             ->whereIn('code_name', $codeNames->all())
             ->with('subFields')
             ->oldest('position')
+            ->oldest('id')
             ->get()
             ->keyBy('code_name');
 

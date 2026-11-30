@@ -39,6 +39,7 @@ return [
 
     'close' => 'Fechar',
     'save' => 'Guardar',
+    'save_and_continue' => 'Guardar e continuar',
     'undo' => 'Repor',
     'clone' => 'Clonar',
     'restore' => 'Restaurar',

@@ -336,6 +336,7 @@ class StrategyPresentationController extends Controller
             ->where('group_type', VersionGroupType::STRATEGIES)
             ->whereIn('code_name', $codeNames)
             ->oldest('position')
+            ->oldest('id')
             ->get();
 
         return $this->localizedFields($fields);

@@ -35,10 +35,17 @@ const input = ref(null);
 const value = computed(() => props.modelValue ?? "");
 
 /**
+ * The value as a textarea holds it. A textarea reads every line break as a line feed, so a stored
+ * CRLF would otherwise put the caret one character off per line, and read as an edit when the
+ * editor is closed unchanged.
+ */
+const text = computed(() => String(value.value).replace(/\r\n?/g, "\n"));
+
+/**
  * What the paragraph holds. While editing it is invisible but still sizes the cell the textarea
  * lies in, so it follows the draft.
  */
-const shown = computed(() => (editing.value ? draft.value : String(value.value)));
+const shown = computed(() => (editing.value ? draft.value : text.value));
 
 /**
  * The character the click landed on, or the end. A long value is edited at its full height, so a
@@ -49,10 +56,20 @@ const caretFor = (event) => {
     const position = document.caretPositionFromPoint?.(clientX, clientY);
     const range = position ? null : document.caretRangeFromPoint?.(clientX, clientY);
     const node = position?.offsetNode ?? range?.startContainer;
+    const offset = position?.offset ?? range?.startOffset;
 
-    return node && currentTarget.contains(node) && node.textContent === String(value.value)
-        ? (position?.offset ?? range.startOffset)
-        : String(value.value).length;
+    if (!node || !currentTarget.contains(node) || currentTarget.textContent !== text.value) {
+        return text.value.length;
+    }
+
+    // Counted as the text before the point: some browsers answer a click beside the text with the
+    // span or paragraph around it, whose offset is a child index rather than a character.
+    const before = document.createRange();
+
+    before.setStart(currentTarget, 0);
+    before.setEnd(node, offset);
+
+    return before.toString().length;
 };
 
 const open = async (event) => {
@@ -62,7 +79,7 @@ const open = async (event) => {
 
     const caret = caretFor(event);
 
-    draft.value = String(value.value);
+    draft.value = text.value;
     editing.value = true;
 
     await nextTick();
@@ -72,24 +89,33 @@ const open = async (event) => {
 };
 
 /**
- * A single-line value is edited in a textarea too, so that it wraps, but takes no line breaks.
+ * A single-line value is edited in a textarea too, so that it wraps, but takes no line breaks: a
+ * pasted one becomes a space. The field is corrected in place, with the caret where the paste left
+ * it, since a value Vue had to write back would send the caret to the end.
  */
 const type = (event) => {
-    draft.value = props.multiline
-        ? event.target.value
-        : event.target.value.replace(/[\r\n]+/g, " ");
+    const field = event.target;
+
+    if (!props.multiline && /[\r\n]/.test(field.value)) {
+        const caret = field.value.slice(0, field.selectionStart).replace(/[\r\n]+/g, " ").length;
+
+        field.value = field.value.replace(/[\r\n]+/g, " ");
+        field.setSelectionRange(caret, caret);
+    }
+
+    draft.value = field.value;
 };
 
 const save = () => {
     editing.value = false;
 
-    if (draft.value !== String(value.value)) {
+    if (draft.value !== text.value) {
         emit("update:modelValue", draft.value);
     }
 };
 
 const cancel = () => {
-    draft.value = String(value.value);
+    draft.value = text.value;
     editing.value = false;
 };
 

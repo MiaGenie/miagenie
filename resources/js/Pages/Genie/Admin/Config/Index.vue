@@ -18,7 +18,14 @@ const props = defineProps({
     configs: {
         required: true,
         type: Object,
-    }
+    },
+    /**
+     * The address the Support buttons fall back to while the field is empty.
+     */
+    supportEmailDefault: {
+        required: true,
+        type: String,
+    },
 });
 
 const {t: $t} = useI18n()
@@ -94,7 +101,7 @@ const save = () => {
                                :error="form.errors['support.email'] !== undefined"
                                id="support_email"
                                type="email"
-                               placeholder="hello@miagenie.com"/>
+                               :placeholder="supportEmailDefault"/>
 
                         <template #footer>
                             <Error :message="form.errors['support.email']"/>

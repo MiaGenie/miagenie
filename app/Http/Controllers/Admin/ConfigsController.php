@@ -20,6 +20,7 @@ class ConfigsController extends Controller
     {
         return Inertia::render('Genie/Admin/Config/Index', [
             'configs' => array_map(fn (Config $config) => $config->all(), $this->configs()),
+            'supportEmailDefault' => SupportConfig::DEFAULT_EMAIL,
         ]);
     }
 
