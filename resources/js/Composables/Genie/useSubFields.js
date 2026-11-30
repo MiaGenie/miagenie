@@ -36,6 +36,7 @@ const useSubFields = () => {
         editable: 1,
         enum_values: [],
         icon: "",
+        icon_path: "",
         class: "",
         block: "",
         children: [],

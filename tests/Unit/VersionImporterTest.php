@@ -248,7 +248,7 @@ class VersionImporterTest extends TestCase
         $title = ['type' => SubFieldType::STRING->value, 'children' => []];
 
         $this->assertSame(
-            ['block' => 'numbered_cards', 'class' => 'strategy-emphasis-muted'],
+            ['block' => 'numbered_cards', 'class' => 'strategy-emphasis-muted', 'icon' => null, 'icon_path' => null],
             $importer->subFieldStyling([
                 'type' => SubFieldType::ARRAY->value,
                 'block' => 'numbered_cards',
@@ -257,12 +257,29 @@ class VersionImporterTest extends TestCase
             ]),
         );
         $this->assertSame(
-            ['block' => null, 'class' => null],
+            ['block' => null, 'class' => null, 'icon' => null, 'icon_path' => null],
             $importer->subFieldStyling(['type' => SubFieldType::ARRAY->value, 'block' => 'bullets', 'children' => [$title]]),
         );
         $this->assertSame(
-            ['block' => null, 'class' => null],
+            ['block' => null, 'class' => null, 'icon' => null, 'icon_path' => null],
             $importer->subFieldStyling(['type' => SubFieldType::ARRAY->value, 'block' => 'group', 'class' => null, 'children' => []]),
         );
+    }
+
+    public function test_a_sub_fields_icon_is_kept_only_as_a_picked_icon_with_its_path(): void
+    {
+        $importer = new VersionImporter;
+        $insights = ['type' => SubFieldType::STRING->value, 'children' => []];
+
+        $styling = $importer->subFieldStyling([...$insights, 'icon' => 'mdi:lightbulb-outline', 'icon_path' => 'M12 2A7 7 0 0 0 5 9Z']);
+
+        $this->assertSame('mdi:lightbulb-outline', $styling['icon']);
+        $this->assertSame('M12 2A7 7 0 0 0 5 9Z', $styling['icon_path']);
+
+        // The channel names older versions kept in `icon` are not icons the picker could have set.
+        $styling = $importer->subFieldStyling([...$insights, 'icon' => 'instagram', 'icon_path' => null]);
+
+        $this->assertNull($styling['icon']);
+        $this->assertNull($styling['icon_path']);
     }
 }

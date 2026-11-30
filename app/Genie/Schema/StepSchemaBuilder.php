@@ -377,8 +377,9 @@ class StepSchemaBuilder
     /**
      * Apply the annotations and presence shared by every type.
      *
-     * `icon`, `class`, `block`, `editable` and `position` are deliberately not emitted: they
-     * drive the frontend, and Illuminate's serializer drops unknown keywords anyway.
+     * `icon`, `icon_path`, `class`, `block`, `editable` and `position` are deliberately not emitted:
+     * they drive the frontend (through SubFieldMetaBuilder), and Illuminate's serializer drops
+     * unknown keywords anyway.
      */
     protected function decorate(Type $type, VersionFieldSubField $subField, string $locale): Type
     {

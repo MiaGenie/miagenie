@@ -22,6 +22,17 @@ enum StrategyBlock: string
     case NUMBERED_CARDS = 'numbered_cards';
     case CHECKBOX = 'checkbox';
     case TEXT = 'text';
+    case HERO = 'hero';
+    case CHIPS = 'chips';
+    case TILES = 'tiles';
+    case HIGHLIGHTS = 'highlights';
+    case SWATCHES = 'swatches';
+    case QUADRANTS = 'quadrants';
+    case COLUMNS = 'columns';
+    case COLLAPSIBLE = 'collapsible';
+    case ACCORDION = 'accordion';
+    case TIMELINE = 'timeline';
+    case TABS = 'tabs';
 
     public function title(): string
     {
@@ -31,10 +42,23 @@ enum StrategyBlock: string
     public function type(): SubFieldType
     {
         return match ($this) {
-            self::STACK, self::CARDS, self::CHOICES => SubFieldType::OBJECT,
-            self::BULLETS, self::NUMBERED_CARDS => SubFieldType::ARRAY,
+            self::STACK,
+            self::CARDS,
+            self::CHOICES,
+            self::QUADRANTS,
+            self::COLUMNS,
+            self::COLLAPSIBLE => SubFieldType::OBJECT,
+            self::BULLETS,
+            self::NUMBERED_CARDS,
+            self::CHIPS,
+            self::TILES,
+            self::HIGHLIGHTS,
+            self::SWATCHES,
+            self::ACCORDION,
+            self::TIMELINE,
+            self::TABS => SubFieldType::ARRAY,
             self::CHECKBOX => SubFieldType::BOOLEAN,
-            self::TEXT => SubFieldType::STRING,
+            self::TEXT, self::HERO => SubFieldType::STRING,
         };
     }
 
@@ -47,9 +71,24 @@ enum StrategyBlock: string
     public function requiresChildren(): ?bool
     {
         return match ($this) {
-            self::CHOICES, self::NUMBERED_CARDS => true,
-            self::BULLETS => false,
-            self::STACK, self::CARDS, self::CHECKBOX, self::TEXT => null,
+            self::CHOICES,
+            self::NUMBERED_CARDS,
+            self::SWATCHES,
+            self::ACCORDION,
+            self::TIMELINE,
+            self::TABS => true,
+            self::BULLETS,
+            self::CHIPS,
+            self::TILES,
+            self::HIGHLIGHTS => false,
+            self::STACK,
+            self::CARDS,
+            self::QUADRANTS,
+            self::COLUMNS,
+            self::COLLAPSIBLE,
+            self::CHECKBOX,
+            self::TEXT,
+            self::HERO => null,
         };
     }
 

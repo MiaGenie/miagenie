@@ -7,6 +7,8 @@ import useNotifications from "@/Composables/useNotifications";
 import PageHeader from "@/Components/DataDisplay/PageHeader.vue";
 import SectionCard from "@/Components/Genie/Strategy/SectionCard.vue";
 import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
+import SectionMember from "@/Components/Genie/Strategy/SectionMember.vue";
+import {fieldsOf, groupSections, sectionVariant} from "@/Composables/Genie/useStrategySections.js";
 import RunProgress from "@/Components/Genie/Strategy/RunProgress.vue";
 import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
 import SecondaryButton from "@/Components/Button/SecondaryButton.vue";
@@ -46,6 +48,13 @@ const content = ref(cloneDeep(original));
 const processing = ref(false);
 
 const isEdited = (codeName) => !isEqual(content.value[codeName], original[codeName]);
+
+/**
+ * The cards drawn: a merged field joins the card before it.
+ */
+const groups = computed(() => groupSections(props.fieldList));
+
+const isGroupEdited = (group) => fieldsOf(group).some((field) => isEdited(field.code_name));
 
 const editedCount = computed(() => props.fieldList.filter((field) => isEdited(field.code_name)).length);
 
@@ -96,16 +105,16 @@ const approve = () => {
 
             <div class="mx-auto flex w-full max-w-3xl flex-col gap-lg">
                 <SectionCard
-                    v-for="(field, index) in fieldList"
-                    :key="field.code_name"
-                    :title="field.name"
-                    :description="field.description"
-                    :icon="field.icon_path ?? ''"
+                    v-for="(group, index) in groups"
+                    :key="group.lead.code_name"
+                    :title="group.lead.name"
+                    :description="group.lead.description"
+                    :icon="group.lead.icon_path ?? ''"
                     :index="index"
                     :accent="index"
-                    :edited="isEdited(field.code_name)"
-                    :variant="field.block || 'card'"
-                    :styles="field.class ?? ''"
+                    :edited="isGroupEdited(group)"
+                    :variant="sectionVariant(group.lead)"
+                    :styles="group.lead.class ?? ''"
                 >
                     <template #badge>{{ $t('general.edit') }}</template>
 
@@ -114,12 +123,29 @@ const approve = () => {
                         wrote, so every value stays editable even where the sub-field is not.
                     -->
                     <SchemaNode
-                        :schema="schemas[field.code_name] ?? {}"
-                        :meta="meta[field.code_name]"
+                        :schema="schemas[group.lead.code_name] ?? {}"
+                        :meta="meta[group.lead.code_name]"
                         :structure-only="true"
-                        :model-value="content[field.code_name]"
-                        @update:model-value="update(field.code_name, $event)"
+                        :model-value="content[group.lead.code_name]"
+                        @update:model-value="update(group.lead.code_name, $event)"
                     />
+
+                    <SectionMember
+                        v-for="field in group.members"
+                        :key="field.code_name"
+                        :title="field.name"
+                        :description="field.description ?? ''"
+                        :icon="field.icon_path ?? ''"
+                        :styles="field.class ?? ''"
+                    >
+                        <SchemaNode
+                            :schema="schemas[field.code_name] ?? {}"
+                            :meta="meta[field.code_name]"
+                            :structure-only="true"
+                            :model-value="content[field.code_name]"
+                            @update:model-value="update(field.code_name, $event)"
+                        />
+                    </SectionMember>
                 </SectionCard>
             </div>
 

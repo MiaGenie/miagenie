@@ -38,6 +38,7 @@ class VersionFieldSubField extends Model
         'required',
         'enum_values',
         'icon',
+        'icon_path',
         'class',
         'block',
         'editable',

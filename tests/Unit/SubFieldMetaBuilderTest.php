@@ -155,6 +155,29 @@ class SubFieldMetaBuilderTest extends TestCase
         );
     }
 
+    public function test_a_picked_icon_reaches_the_node_as_its_path(): void
+    {
+        $insights = $this->subField('insights', SubFieldType::STRING, [
+            'icon' => 'mdi:lightbulb-outline',
+            'icon_path' => 'M12 2A7 7 0 0 0 5 9Z',
+        ]);
+        $channel = $this->subField('instagram', SubFieldType::BOOLEAN, ['icon' => 'instagram']);
+        $markup = $this->subField('markup', SubFieldType::STRING, [
+            'icon' => 'mdi:lightbulb-outline',
+            'icon_path' => '<path d="M0 0"/>',
+        ]);
+        $root = $this->subField('competitor', SubFieldType::OBJECT, [], [$insights, $channel, $markup]);
+
+        $meta = (new SubFieldMetaBuilder)->forFields([$this->field('competitor', [$root, $insights, $channel, $markup])]);
+
+        $properties = $meta['competitor']['properties'];
+
+        $this->assertSame('M12 2A7 7 0 0 0 5 9Z', $properties['insights']['icon']);
+        $this->assertArrayNotHasKey('icon', $properties['instagram']);
+        $this->assertArrayNotHasKey('icon', $properties['markup']);
+        $this->assertArrayNotHasKey('icon', $meta['competitor']);
+    }
+
     public function test_a_block_that_does_not_fit_the_shape_is_dropped(): void
     {
         // Bullets draw strings; children make the items objects.
