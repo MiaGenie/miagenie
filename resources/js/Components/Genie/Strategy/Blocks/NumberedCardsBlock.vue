@@ -2,6 +2,7 @@
 import {computed} from "vue";
 import useSchemaNode, {blockProps, labelOf, typeOf} from "@/Composables/Genie/useSchemaNode.js";
 import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
+import EditableValue from "@/Components/Genie/Strategy/EditableValue.vue";
 import Plus from "@/Icons/Plus.vue";
 import X from "@/Icons/X.vue";
 
@@ -31,6 +32,16 @@ const itemHeading = (item) => {
     return headingKey.value ? item?.[headingKey.value] : '';
 };
 
+/**
+ * The heading is a value like any other and is locked as one: on the strategy page it follows its
+ * sub-field's `editable` flag, while the step review (`structureOnly`) leaves every value editable.
+ */
+const isHeadingEditable = computed(() => {
+    return Boolean(headingKey.value)
+        && !props.readOnly
+        && (props.structureOnly || itemMeta(headingKey.value)?.editable !== false);
+});
+
 const itemBodyKeys = computed(() => {
     return Object.keys(items.value.properties ?? {}).filter((entry) => entry !== headingKey.value);
 });
@@ -59,10 +70,19 @@ const addItem = () => {
             class="group relative rounded-2xl border border-stone-600 bg-white p-md"
         >
             <div class="mb-sm flex items-start justify-between gap-xs">
-                <p class="text-sm font-semibold text-black">
-                    <span class="mr-1.5 text-xs font-bold text-(--strategy-accent)">{{ index + 1 }}</span>
-                    {{ itemHeading(item) || '—' }}
-                </p>
+                <div class="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm font-semibold text-black">
+                    <span class="text-xs font-bold text-(--strategy-accent)">{{ index + 1 }}</span>
+
+                    <EditableValue
+                        v-if="isHeadingEditable"
+                        :model-value="item?.[headingKey] ?? ''"
+                        :multiline="false"
+                        :options="items.properties[headingKey].enum ?? []"
+                        class="min-w-0 flex-1"
+                        @update:model-value="updateItem(index, {...item, [headingKey]: $event})"
+                    />
+                    <p v-else class="min-w-0">{{ itemHeading(item) || '—' }}</p>
+                </div>
 
                 <button
                     v-if="!structureLocked"
