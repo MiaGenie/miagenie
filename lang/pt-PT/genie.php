@@ -38,6 +38,7 @@ return [
 
     'close' => 'Fechar',
     'save' => 'Guardar',
+    'undo' => 'Repor',
     'clone' => 'Clonar',
     'restore' => 'Restaurar',
     'clone_into' => 'Clonar Para',

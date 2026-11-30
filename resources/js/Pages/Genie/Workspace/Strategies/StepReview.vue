@@ -10,8 +10,9 @@ import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
 import RunProgress from "@/Components/Genie/Strategy/RunProgress.vue";
 import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
 import SecondaryButton from "@/Components/Button/SecondaryButton.vue";
-import Check from "@/Icons/Check.vue";
 import ArrowUturnLeft from "@/Icons/ArrowUturnLeft.vue";
+import Check from "@/Icons/Check.vue";
+import X from "@/Icons/X.vue";
 
 const {t: $t} = useI18n();
 const {notify} = useNotifications();
@@ -127,17 +128,23 @@ const approve = () => {
                     <template #icon>
                         <ArrowUturnLeft/>
                     </template>
+                    {{ $t('genie.undo') }}
                 </SecondaryButton>
 
                 <Link :href="route('genie.strategies.overview', {workspace: workspaceCtx.id})">
-                    <SecondaryButton :disabled="processing">{{ $t('general.close') }}</SecondaryButton>
+                    <SecondaryButton :disabled="processing">
+                        <template #icon>
+                            <X/>
+                        </template>
+                        {{ $t('general.close') }}
+                    </SecondaryButton>
                 </Link>
 
                 <PrimaryButton :isLoading="processing" :disabled="processing" @click="approve">
                     <template #icon>
                         <Check/>
                     </template>
-                    {{ $t('genie.approve_strategy') }}
+                    {{ $t('genie.save') }}
                 </PrimaryButton>
             </div>
 
