@@ -209,7 +209,9 @@ class StepSchemaBuilder
     }
 
     /**
-     * Resolve a step's output fields in output order, with their sub-field tree eager loaded.
+     * Resolve a step's output fields in the version's field order, with their sub-field tree eager
+     * loaded. The order of the `output` list is ignored: it is only the order the checkboxes were
+     * ticked in the admin.
      *
      * Returns null when the step names a field that does not exist, so the caller falls back
      * to the hand-written schema rather than silently generating a partial one.
@@ -233,12 +235,13 @@ class StepSchemaBuilder
             ->where('group_type', VersionGroupType::STRATEGIES)
             ->whereIn('code_name', $codeNames->all())
             ->with('subFields')
+            ->oldest('position')
             ->get()
             ->keyBy('code_name');
 
-        $ordered = $codeNames->map(fn (string $codeName) => $fields->get($codeName));
-
-        return $ordered->contains(null) ? null : $ordered;
+        return $codeNames->every(fn (string $codeName) => $fields->has($codeName))
+            ? $fields->values()
+            : null;
     }
 
     /**

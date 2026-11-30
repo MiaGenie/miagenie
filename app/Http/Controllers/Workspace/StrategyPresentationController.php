@@ -316,7 +316,9 @@ class StrategyPresentationController extends Controller
     }
 
     /**
-     * The fields a step writes, scoped to the run's own version.
+     * The fields a step writes, scoped to the run's own version and listed in the version's field
+     * order, as the presentation lists them. The step's `output` order is no guide: it is only the
+     * order the checkboxes were ticked in the admin.
      *
      * `code_name` is only unique within a version — `big_idea` exists in four of them — so the
      * old page's unscoped lookup resolved to whichever version came first and rendered the wrong
@@ -333,15 +335,10 @@ class StrategyPresentationController extends Controller
         $fields = VersionField::where('version_id', $run->rule?->version_id)
             ->where('group_type', VersionGroupType::STRATEGIES)
             ->whereIn('code_name', $codeNames)
-            ->get()
-            ->keyBy('code_name');
+            ->oldest('position')
+            ->get();
 
-        return $this->localizedFields(
-            collect($codeNames)
-                ->map(fn (string $codeName) => $fields->get($codeName))
-                ->filter()
-                ->values()
-        );
+        return $this->localizedFields($fields);
     }
 
     /**
