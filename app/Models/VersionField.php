@@ -7,6 +7,7 @@ use App\Enums\FormFieldFileType;
 use App\Enums\FormFieldType;
 use App\Enums\FormInputType;
 use App\Enums\VersionGroupType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -83,6 +84,17 @@ class VersionField extends Model
         'display_faq_title',
         'display_faq_text',
     ];
+
+    /**
+     * The fields the strategy presentation shows. A hidden field is still generated and still shown
+     * for review between run steps — it can be there only to steer later steps, as the digital
+     * channels decide which channel guidelines are written — but it is not part of the strategy
+     * the customer reads.
+     */
+    public function scopeShownOnPresentation(Builder $query): Builder
+    {
+        return $query->where('hidden', false);
+    }
 
     public function version(): BelongsTo
     {

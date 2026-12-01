@@ -317,11 +317,28 @@ class StrategyPresentationController extends Controller
      */
     private function fieldList(): array
     {
-        $version = WorkspaceVersion::where('workspace_id', WorkspaceManager::current()->id)
-            ->with(['version' => ['strategies']])
+        $versionId = WorkspaceVersion::where('workspace_id', WorkspaceManager::current()->id)
             ->firstOrFail()
-            ->version;
+            ->version_id;
 
-        return $this->localizedFields($version->strategies);
+        return $this->presentedFields((int) $versionId);
+    }
+
+    /**
+     * The version's strategy fields the presentation shows, in the version's order. Hidden fields
+     * are left out; the step review (`reviewFields()`) still lists them.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function presentedFields(int $versionId): array
+    {
+        $fields = VersionField::where('version_id', $versionId)
+            ->where('group_type', VersionGroupType::STRATEGIES)
+            ->shownOnPresentation()
+            ->oldest('position')
+            ->oldest('id')
+            ->get();
+
+        return $this->localizedFields($fields);
     }
 }

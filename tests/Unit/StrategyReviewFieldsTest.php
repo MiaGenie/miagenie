@@ -33,6 +33,7 @@ class StrategyReviewFieldsTest extends TestCase
             $table->json('name');
             $table->string('code_name');
             $table->integer('position');
+            $table->boolean('hidden')->default(false);
         });
     }
 
@@ -43,7 +44,7 @@ class StrategyReviewFieldsTest extends TestCase
         parent::tearDown();
     }
 
-    protected function field(string $codeName, int $position, int $versionId = 1): void
+    protected function field(string $codeName, int $position, int $versionId = 1, bool $hidden = false): void
     {
         VersionField::query()->insert([
             'version_id' => $versionId,
@@ -51,7 +52,19 @@ class StrategyReviewFieldsTest extends TestCase
             'name' => json_encode(['en-GB' => $codeName]),
             'code_name' => $codeName,
             'position' => $position,
+            'hidden' => $hidden,
         ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function presentedCodeNames(int $versionId = 1): array
+    {
+        $fields = new ReflectionMethod(StrategyPresentationController::class, 'presentedFields')
+            ->invoke(new StrategyPresentationController, $versionId);
+
+        return array_column($fields, 'code_name');
     }
 
     /**
@@ -86,5 +99,24 @@ class StrategyReviewFieldsTest extends TestCase
         $this->field('secondary_goals', 0, versionId: 2);
 
         $this->assertSame(['main_goal'], $this->reviewedCodeNames(['main_goal', 'secondary_goals']));
+    }
+
+    public function test_a_hidden_field_is_reviewed_but_not_presented(): void
+    {
+        // The digital channels are reviewed because later steps write a guideline per channel.
+        $this->field('digital_channels', 2, hidden: true);
+        $this->field('main_goal', 1);
+
+        $this->assertSame(['digital_channels'], $this->reviewedCodeNames(['digital_channels']));
+        $this->assertSame(['main_goal'], $this->presentedCodeNames());
+    }
+
+    public function test_the_presentation_lists_its_versions_fields_in_order(): void
+    {
+        $this->field('secondary_goals', 6);
+        $this->field('main_goal', 5);
+        $this->field('big_idea', 1, versionId: 2);
+
+        $this->assertSame(['main_goal', 'secondary_goals'], $this->presentedCodeNames());
     }
 }
