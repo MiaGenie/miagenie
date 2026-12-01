@@ -328,6 +328,9 @@ class StrategyPresentationController extends Controller
      * The version's strategy fields the presentation shows, in the version's order. Hidden fields
      * are left out; the step review (`reviewFields()`) still lists them.
      *
+     * A visual field is marked `is_group`: it has no content of its own, but heads the group of the
+     * fields after it whose section is `StrategySection::GROUPED`.
+     *
      * @return array<int, array<string, mixed>>
      */
     private function presentedFields(int $versionId): array
@@ -339,6 +342,10 @@ class StrategyPresentationController extends Controller
             ->oldest('id')
             ->get();
 
-        return $this->localizedFields($fields);
+        return array_map(
+            fn (array $field, VersionField $model) => [...$field, 'is_group' => (bool) $model->field_type?->isHeading()],
+            $this->localizedFields($fields),
+            $fields->all(),
+        );
     }
 }

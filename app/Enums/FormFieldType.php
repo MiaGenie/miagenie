@@ -133,6 +133,16 @@ enum FormFieldType: int
         };
     }
 
+    /**
+     * Whether the field is a heading: a visual field carries no answer, only its name, description
+     * and icon, and on the strategy presentation it heads the group of the fields grouped under it
+     * (`StrategySection::GROUPED`, laid out by its `StrategyGroupLayout`).
+     */
+    public function isHeading(): bool
+    {
+        return $this === self::VISUAL;
+    }
+
     public function isOutput(): bool
     {
         return match ($this) {

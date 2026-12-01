@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Enums\FormFieldType;
 use App\Enums\VersionGroupType;
 use App\Http\Controllers\Workspace\StrategyPresentationController;
 use App\Models\AiRun;
@@ -34,6 +35,7 @@ class StrategyReviewFieldsTest extends TestCase
             $table->string('code_name');
             $table->integer('position');
             $table->boolean('hidden')->default(false);
+            $table->tinyInteger('field_type')->default(FormFieldType::JSON_SCHEMA->value);
         });
     }
 
@@ -118,5 +120,20 @@ class StrategyReviewFieldsTest extends TestCase
         $this->field('big_idea', 1, versionId: 2);
 
         $this->assertSame(['main_goal', 'secondary_goals'], $this->presentedCodeNames());
+    }
+
+    public function test_a_visual_field_is_presented_as_the_head_of_a_group(): void
+    {
+        $this->field('digital_channels_guidelines', 24);
+        $this->field('instagram_guidelines', 25);
+        VersionField::query()->toBase()->where('code_name', 'digital_channels_guidelines')->update(['field_type' => FormFieldType::VISUAL->value]);
+
+        $fields = new ReflectionMethod(StrategyPresentationController::class, 'presentedFields')
+            ->invoke(new StrategyPresentationController, 1);
+
+        $this->assertSame(
+            ['digital_channels_guidelines' => true, 'instagram_guidelines' => false],
+            array_column($fields, 'is_group', 'code_name'),
+        );
     }
 }

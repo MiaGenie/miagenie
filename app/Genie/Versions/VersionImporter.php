@@ -2,6 +2,7 @@
 
 namespace App\Genie\Versions;
 
+use App\Enums\FormFieldType;
 use App\Enums\RuleSubType;
 use App\Enums\StrategyBlock;
 use App\Enums\StrategySection;
@@ -275,7 +276,7 @@ class VersionImporter
         }
 
         return [
-            'block' => StrategySection::tryFrom((string) ($row['block'] ?? ''))?->value,
+            'block' => StrategySection::blockFor(FormFieldType::tryFrom((int) ($row['field_type'] ?? 0)), $row['block'] ?? null),
             'class' => StrategyStyle::sanitize($row['class'] ?? null),
         ];
     }

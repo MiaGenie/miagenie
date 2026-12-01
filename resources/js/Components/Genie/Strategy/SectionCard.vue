@@ -31,6 +31,14 @@ const props = defineProps({
         type: Number,
         default: 0,
     },
+    /**
+     * Shown instead of the position the index gives, as a section inside a group numbers itself
+     * after the group (`05.2`).
+     */
+    number: {
+        type: String,
+        default: '',
+    },
     edited: {
         type: Boolean,
         default: false,
@@ -78,7 +86,7 @@ const isCompact = computed(() => props.variant === 'compact');
 
 const isFeature = computed(() => props.variant === 'feature');
 
-const number = computed(() => String(props.index + 1).padStart(2, '0'));
+const shownNumber = computed(() => props.number || String(props.index + 1).padStart(2, '0'));
 </script>
 <template>
     <section
@@ -119,7 +127,7 @@ const number = computed(() => String(props.index + 1).padStart(2, '0'));
                             isCompact ? 'text-(--strategy-accent)' : 'text-white/70',
                         ]"
                     >
-                        {{ number }}
+                        {{ shownNumber }}
                     </p>
                     <h2
                         :class="[

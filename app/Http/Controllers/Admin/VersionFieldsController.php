@@ -7,6 +7,7 @@ use App\Enums\FormFieldFileType;
 use App\Enums\FormFieldType;
 use App\Enums\FormInputType;
 use App\Enums\StrategyBlock;
+use App\Enums\StrategyGroupLayout;
 use App\Enums\StrategySection;
 use App\Enums\StrategyStyle;
 use App\Enums\SubFieldType;
@@ -108,6 +109,7 @@ class VersionFieldsController extends Controller
             'subFieldTypes' => SubFieldType::withSubFieldOptions(),
             'strategyBlocks' => StrategyBlock::forEditor(),
             'strategySections' => StrategySection::withTitle(),
+            'strategyGroupLayouts' => StrategyGroupLayout::withTitle(),
             'strategyStyles' => StrategyStyle::forEditor(),
             'statusTypes' => VersionStatus::withTitle(),
         ]);
@@ -158,6 +160,7 @@ class VersionFieldsController extends Controller
             'subFieldTypes' => SubFieldType::withSubFieldOptions(),
             'strategyBlocks' => StrategyBlock::forEditor(),
             'strategySections' => StrategySection::withTitle(),
+            'strategyGroupLayouts' => StrategyGroupLayout::withTitle(),
             'strategyStyles' => StrategyStyle::forEditor(),
             'statusTypes' => VersionStatus::withTitle(),
         ]);

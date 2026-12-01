@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Enums\FormFieldType;
 use App\Enums\RuleSubType;
 use App\Enums\SubFieldType;
 use App\Enums\VersionGroupType;
@@ -153,6 +154,18 @@ class VersionImporterTest extends TestCase
         );
         $this->assertSame(['block' => null, 'class' => null], $importer->fieldStyling([...$strategy, 'block' => 'group', 'class' => 'font-bold']));
         $this->assertSame(['block' => null, 'class' => null], $importer->fieldStyling($strategy));
+    }
+
+    public function test_a_visual_fields_block_is_kept_only_as_a_group_layout(): void
+    {
+        $importer = new VersionImporter;
+        $heading = ['group_type' => VersionGroupType::STRATEGIES->value, 'field_type' => FormFieldType::VISUAL->value];
+        $field = ['group_type' => VersionGroupType::STRATEGIES->value, 'field_type' => FormFieldType::JSON_SCHEMA->value];
+
+        $this->assertSame(['block' => 'tiles', 'class' => null], $importer->fieldStyling([...$heading, 'block' => 'tiles']));
+        $this->assertSame(['block' => null, 'class' => null], $importer->fieldStyling([...$heading, 'block' => 'grouped']));
+        $this->assertSame(['block' => 'grouped', 'class' => null], $importer->fieldStyling([...$field, 'block' => 'grouped']));
+        $this->assertSame(['block' => null, 'class' => null], $importer->fieldStyling([...$field, 'block' => 'tiles']));
     }
 
     public function test_a_field_outside_the_strategy_group_is_imported_without_styling(): void

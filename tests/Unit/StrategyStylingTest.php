@@ -5,6 +5,8 @@ namespace Tests\Unit;
 use App\Concerns\Requests\ValidatesStrategyStyling;
 use App\Enums\FormFieldType;
 use App\Enums\StrategyBlock;
+use App\Enums\StrategyGroupLayout;
+use App\Enums\StrategySection;
 use App\Enums\StrategyStyle;
 use App\Enums\StrategyStyleCategory;
 use App\Enums\SubFieldType;
@@ -314,6 +316,38 @@ class StrategyStylingTest extends TestCase
     {
         $this->assertSame(['block' => 'merged', 'class' => null], $this->attributes(['block' => 'merged']));
         $this->assertSame(['block' => 'merged', 'class' => null], $this->attributes(['block' => 'merged'], UpdateVersionField::class));
+    }
+
+    public function test_a_strategy_field_may_join_the_group_above(): void
+    {
+        $this->assertSame(['block' => 'grouped', 'class' => null], $this->attributes(['block' => 'grouped']));
+        $this->assertSame(['block' => 'grouped', 'class' => null], $this->attributes(['block' => 'grouped'], UpdateVersionField::class));
+    }
+
+    public function test_a_visual_field_picks_a_group_layout_rather_than_a_section(): void
+    {
+        $visual = ['field_type' => FormFieldType::VISUAL->value, 'sub_fields' => null];
+
+        foreach (StrategyGroupLayout::cases() as $layout) {
+            $this->assertSame(
+                ['block' => $layout->value, 'class' => 'strategy-tone-cyan'],
+                $this->attributes([...$visual, 'block' => $layout->value, 'class' => 'strategy-tone-cyan']),
+                $layout->name,
+            );
+        }
+
+        $this->assertArrayHasKey('block', $this->errors([...$visual, 'block' => 'feature']));
+        $this->assertArrayHasKey('block', $this->errors(['block' => 'tiles']));
+    }
+
+    public function test_the_block_a_field_may_store_depends_on_its_type(): void
+    {
+        $this->assertSame('tiles', StrategySection::blockFor(FormFieldType::VISUAL, 'tiles'));
+        $this->assertNull(StrategySection::blockFor(FormFieldType::VISUAL, 'grouped'));
+        $this->assertSame('grouped', StrategySection::blockFor(FormFieldType::JSON_SCHEMA, 'grouped'));
+        $this->assertNull(StrategySection::blockFor(FormFieldType::JSON_SCHEMA, 'accordion'));
+        $this->assertSame('feature', StrategySection::blockFor(null, 'feature'));
+        $this->assertNull(StrategySection::blockFor(FormFieldType::VISUAL, null));
     }
 
     public function test_a_strategy_field_stores_its_section_and_style_tokens(): void

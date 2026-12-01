@@ -6,8 +6,7 @@ import {useI18n} from "vue-i18n";
 import useNotifications from "@/Composables/useNotifications";
 import PageHeader from "@/Components/DataDisplay/PageHeader.vue";
 import SectionCard from "@/Components/Genie/Strategy/SectionCard.vue";
-import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
-import SectionMember from "@/Components/Genie/Strategy/SectionMember.vue";
+import SectionContent from "@/Components/Genie/Strategy/SectionContent.vue";
 import {fieldsOf, groupSections, sectionVariant} from "@/Composables/Genie/useStrategySections.js";
 import RunProgress from "@/Components/Genie/Strategy/RunProgress.vue";
 import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
@@ -122,30 +121,14 @@ const approve = () => {
                         Review locks structure only: the reviewer is here to correct what the model
                         wrote, so every value stays editable even where the sub-field is not.
                     -->
-                    <SchemaNode
-                        :schema="schemas[group.lead.code_name] ?? {}"
-                        :meta="meta[group.lead.code_name]"
+                    <SectionContent
+                        :section="group"
+                        :schemas="schemas"
+                        :meta="meta"
+                        :content="content"
                         :structure-only="true"
-                        :model-value="content[group.lead.code_name]"
-                        @update:model-value="update(group.lead.code_name, $event)"
+                        @update="update"
                     />
-
-                    <SectionMember
-                        v-for="field in group.members"
-                        :key="field.code_name"
-                        :title="field.name"
-                        :description="field.description ?? ''"
-                        :icon="field.icon_path ?? ''"
-                        :styles="field.class ?? ''"
-                    >
-                        <SchemaNode
-                            :schema="schemas[field.code_name] ?? {}"
-                            :meta="meta[field.code_name]"
-                            :structure-only="true"
-                            :model-value="content[field.code_name]"
-                            @update:model-value="update(field.code_name, $event)"
-                        />
-                    </SectionMember>
                 </SectionCard>
             </div>
 
