@@ -21,6 +21,7 @@ use App\Models\Rule;
 use App\Models\Strategy;
 use App\Models\VersionField;
 use App\Models\WorkspaceVersion;
+use App\Rules\StrategyOptionValues;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -287,7 +288,14 @@ class StrategyPresentationController extends Controller
 
         abort_unless($run->workspace_id === WorkspaceManager::current()->id, 403);
 
-        $request->validate(['content' => ['required', 'array']]);
+        $request->validate(['content' => [
+            'required',
+            'array',
+            new StrategyOptionValues(
+                $run->strategy ? $this->getStrategySchemas($run->strategy) : [],
+                $run->strategy?->content ?? [],
+            ),
+        ]]);
 
         $codeNames = $runStep->step->output ?? [];
         $reviewed = array_intersect_key($request->input('content'), array_flip($codeNames));

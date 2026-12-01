@@ -63,6 +63,15 @@ const childTypes = (schema) => Object.values(schema?.properties ?? {}).map(typeO
 const itemsAreObjects = (schema) => typeOf(schema?.items) === "object";
 
 /**
+ * The options a value is chosen from: a string's own, or the items' of a list of strings.
+ */
+export const enumOf = (schema) => {
+    const options = typeOf(schema) === "array" ? schema?.items?.enum : schema?.enum;
+
+    return (options ?? []).filter((option) => option !== null);
+};
+
+/**
  * The tones a block hands its children or items in turn when its node asks for `strategy-tone-multi`
  * (and a quadrant grid always): the SWOT colours first. Full class names, so Tailwind keeps them.
  */
@@ -135,13 +144,19 @@ export const initialOf = (value) => String(value ?? "").trim().charAt(0).toUpper
 /**
  * The layout a node is drawn with when its sub-field names none: the schema's shape decides.
  *
- * An object whose children are all booleans is a multiple choice — the shape a CHECKBOX field
- * compiles to now that its options live in the sub-field tree — and one whose children are all
- * objects reads best as a grid of cards rather than a stack.
+ * A value with a list of options is chosen from them. An object whose children are all booleans is
+ * a multiple choice — the shape a CHECKBOX field compiles to now that its options live in the
+ * sub-field tree — and one whose children are all objects reads best as a grid of cards rather
+ * than a stack.
  */
 export const inferBlock = (schema) => {
     const type = typeOf(schema);
     const children = childTypes(schema);
+
+    // A value with options is chosen from them, all of them in view.
+    if (enumOf(schema).length && (type === "string" || (type === "array" && !itemsAreObjects(schema)))) {
+        return "options";
+    }
 
     if (type === "object") {
         if (children.length > 0 && children.every((child) => child === "boolean")) {
@@ -203,6 +218,10 @@ export const fits = (block, schema) => {
         case "timeline":
         case "tabs":
             return type === "array" && itemsAreObjects(schema);
+        case "options":
+        case "select":
+            return enumOf(schema).length > 0
+                && (type === "string" || (type === "array" && !itemsAreObjects(schema)));
         default:
             return false;
     }

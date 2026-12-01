@@ -42,6 +42,7 @@ const {
     setCodeName,
     resetForType,
     blocksFor,
+    syncBlock,
     canBeEditable,
     syncEditable,
     hasLengthFields,
@@ -61,6 +62,7 @@ const setEnumText = (subField, value) => {
         .map((item) => item.trim())
         .filter((item) => item !== "");
 
+    syncBlock(subField);
     syncEditable(subField);
 };
 </script>

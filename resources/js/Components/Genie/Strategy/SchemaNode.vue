@@ -12,7 +12,9 @@ import ColumnsBlock from "@/Components/Genie/Strategy/Blocks/ColumnsBlock.vue";
 import HeroBlock from "@/Components/Genie/Strategy/Blocks/HeroBlock.vue";
 import HighlightsBlock from "@/Components/Genie/Strategy/Blocks/HighlightsBlock.vue";
 import NumberedCardsBlock from "@/Components/Genie/Strategy/Blocks/NumberedCardsBlock.vue";
+import OptionsBlock from "@/Components/Genie/Strategy/Blocks/OptionsBlock.vue";
 import QuadrantsBlock from "@/Components/Genie/Strategy/Blocks/QuadrantsBlock.vue";
+import SelectBlock from "@/Components/Genie/Strategy/Blocks/SelectBlock.vue";
 import StackBlock from "@/Components/Genie/Strategy/Blocks/StackBlock.vue";
 import SwatchesBlock from "@/Components/Genie/Strategy/Blocks/SwatchesBlock.vue";
 import TabsBlock from "@/Components/Genie/Strategy/Blocks/TabsBlock.vue";
@@ -58,6 +60,8 @@ const blocks = {
     accordion: AccordionBlock,
     timeline: TimelineBlock,
     tabs: TabsBlock,
+    options: OptionsBlock,
+    select: SelectBlock,
 };
 
 const block = computed(() => blocks[resolveBlock(props.schema, props.meta)]);

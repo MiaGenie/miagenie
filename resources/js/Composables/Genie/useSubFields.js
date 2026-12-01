@@ -82,8 +82,9 @@ const useSubFields = () => {
     /**
      * Whether a sub-field may be edited by the workspace before the strategy is approved.
      *
-     * Only values are editable: an object, an array of objects and an enum are shape rather
-     * than content. HandlesSubFields recomputes the same rule when the tree is saved.
+     * Only values are editable: an object and an array of objects are shape rather than
+     * content. A value with options is editable too, by choosing from them. HandlesSubFields
+     * recomputes the same rule when the tree is saved.
      */
     const canBeEditable = (subField) => {
         const type = typeOf(subField);
@@ -92,21 +93,22 @@ const useSubFields = () => {
             return false;
         }
 
-        if (type.hasChildren) {
-            return (subField.children ?? []).length === 0;
-        }
-
-        return (subField.enum_values ?? []).length === 0;
+        return !type.hasChildren || (subField.children ?? []).length === 0;
     };
 
     /**
      * Whether a block can draw the sub-field as it stands, mirroring StrategyBlock::fits(): its
-     * type, whether it has children, and for choices that every child is a boolean.
+     * type, whether it has children, for choices that every child is a boolean, and for the option
+     * blocks that it has options to choose from.
      */
     const blockFits = (block, subField) => {
         const children = typeOf(subField).hasChildren ? (subField.children ?? []) : [];
 
-        if (block.type !== Number(subField.type)) {
+        if (!block.types.includes(Number(subField.type))) {
+            return false;
+        }
+
+        if (block.requiresEnum && !(subField.enum_values ?? []).some((value) => String(value ?? "").trim() !== "")) {
             return false;
         }
 
@@ -154,13 +156,19 @@ const useSubFields = () => {
             subField.children = [];
         }
 
+        syncBlock(subField);
+        syncEditable(subField);
+    };
+
+    /**
+     * Clear a block the sub-field no longer fits, say an option block once its options are gone.
+     */
+    const syncBlock = (subField) => {
         const block = find(strategyBlocks, ["value", subField.block]);
 
         if (block && !blockFits(block, subField)) {
             subField.block = "";
         }
-
-        syncEditable(subField);
     };
 
     /**
@@ -182,6 +190,7 @@ const useSubFields = () => {
         setCodeName,
         resetForType,
         blocksFor,
+        syncBlock,
         canBeEditable,
         syncEditable,
         hasLengthFields,

@@ -57,6 +57,8 @@ const update = (index, item, key, value) => updateItem(index, {...item, [key]: v
                         <EditableValue
                             v-if="nameKey(item)"
                             :model-value="item?.[nameKey(item)] ?? ''"
+                            :options="items.properties[nameKey(item)]?.enum ?? []"
+                            choice="list"
                             :multiline="false"
                             :read-only="isItemValueLocked(nameKey(item))"
                             class="text-sm font-semibold text-black"
@@ -65,6 +67,8 @@ const update = (index, item, key, value) => updateItem(index, {...item, [key]: v
                         <EditableValue
                             v-if="hexKey(item)"
                             :model-value="item?.[hexKey(item)] ?? ''"
+                            :options="items.properties[hexKey(item)]?.enum ?? []"
+                            choice="list"
                             :multiline="false"
                             :read-only="isItemValueLocked(hexKey(item))"
                             class="font-mono text-xs text-gray-500"

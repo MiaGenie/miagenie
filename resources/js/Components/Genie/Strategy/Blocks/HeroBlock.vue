@@ -25,6 +25,8 @@ const {locked} = useSchemaNode(props);
 
             <EditableValue
                 :model-value="modelValue"
+                :options="schema.enum ?? []"
+                choice="list"
                 :read-only="locked"
                 :placeholder="schema.description ?? ''"
                 class="font-title text-lg font-bold leading-snug"

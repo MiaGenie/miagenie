@@ -68,11 +68,11 @@ const update = (index, item, key, value) => updateItem(index, {...item, [key]: v
                         <EditableValue
                             v-if="badgeKey"
                             :model-value="item?.[badgeKey] ?? ''"
-                            :options="isItemValueLocked(badgeKey) ? [] : items.properties[badgeKey].enum"
+                            :options="items.properties[badgeKey].enum"
+                            choice="list"
                             :read-only="isItemValueLocked(badgeKey)"
                             :class="[
-                                'shrink-0 rounded-full px-1.5 text-[10px] font-bold uppercase',
-                                isItemValueLocked(badgeKey) ? 'bg-(--strategy-accent-soft) text-(--strategy-accent)' : '',
+                                'shrink-0 rounded-full bg-(--strategy-accent-soft) px-2 py-0.5 text-[10px] font-bold uppercase text-(--strategy-accent)',
                                 badgeTone(items.properties[badgeKey], item?.[badgeKey]),
                             ]"
                             @update:model-value="update(index, item, badgeKey, $event)"

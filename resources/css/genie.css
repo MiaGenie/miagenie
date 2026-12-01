@@ -611,6 +611,9 @@
         --strategy-accent-soft: var(--color-primary-50);
         --strategy-accent-context: var(--color-primary-context);
         --strategy-label: var(--color-gray-400);
+        /* The hover of an editable value: translucent neutrals, so it reads on light cards and dark banners alike. */
+        --strategy-editable-hover: #dddddd30;
+        --strategy-editable-ring: #88888888;
     }
 }
 

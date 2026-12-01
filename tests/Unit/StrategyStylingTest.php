@@ -194,16 +194,60 @@ class StrategyStylingTest extends TestCase
         }
     }
 
+    public function test_the_option_blocks_fit_a_value_or_a_list_of_values_with_options(): void
+    {
+        foreach ([StrategyBlock::OPTIONS, StrategyBlock::SELECT] as $block) {
+            $this->assertTrue($block->fits(SubFieldType::STRING, [], true), $block->name);
+            $this->assertTrue($block->fits(SubFieldType::ARRAY, [], true), $block->name);
+
+            $this->assertFalse($block->fits(SubFieldType::STRING, []), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::ARRAY, [SubFieldType::STRING], true), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::BOOLEAN, [], true), $block->name);
+        }
+
+        // The other blocks take a value with options as they take any other.
+        $this->assertTrue(StrategyBlock::HERO->fits(SubFieldType::STRING, [], true));
+        $this->assertTrue(StrategyBlock::CHIPS->fits(SubFieldType::ARRAY, [], true));
+    }
+
+    public function test_a_row_reads_its_options_from_the_form_or_an_export(): void
+    {
+        $priority = [...$this->subField('priority', SubFieldType::STRING, 'select'), 'enum_values' => ['High', 'Low']];
+
+        $this->assertSame(StrategyBlock::SELECT, StrategyBlock::forRow($priority));
+        $this->assertSame(StrategyBlock::SELECT, StrategyBlock::forRow([...$priority, 'enum_values' => ['en-GB' => ['High', 'Low']]]));
+
+        $this->assertNull(StrategyBlock::forRow([...$priority, 'enum_values' => []]));
+        $this->assertNull(StrategyBlock::forRow([...$priority, 'enum_values' => ['en-GB' => null]]));
+        $this->assertNull(StrategyBlock::forRow([...$priority, 'enum_values' => ['', null]]));
+    }
+
+    public function test_an_option_block_without_options_is_refused_at_any_depth(): void
+    {
+        $actions = $this->subField('actions', SubFieldType::ARRAY, null, [
+            [...$this->subField('priority', SubFieldType::STRING, 'select'), 'enum_values' => ['High', 'Low']],
+            $this->subField('owner', SubFieldType::STRING, 'options'),
+        ]);
+
+        $errors = $this->errors(['sub_fields' => [$actions]]);
+
+        $this->assertArrayNotHasKey('sub_fields.0.children.0.block', $errors);
+        $this->assertArrayHasKey('sub_fields.0.children.1.block', $errors);
+    }
+
     public function test_the_editor_is_offered_every_block_with_what_it_fits(): void
     {
         $editor = StrategyBlock::forEditor()->keyBy('value');
 
         $this->assertCount(count(StrategyBlock::cases()), $editor);
-        $this->assertSame(SubFieldType::ARRAY->value, $editor['accordion']['type']);
+        $this->assertSame([SubFieldType::ARRAY->value], $editor['accordion']['types']);
         $this->assertTrue($editor['accordion']['requiresChildren']);
         $this->assertFalse($editor['chips']['requiresChildren']);
         $this->assertNull($editor['collapsible']['requiresChildren']);
-        $this->assertSame(SubFieldType::STRING->value, $editor['hero']['type']);
+        $this->assertSame([SubFieldType::STRING->value], $editor['hero']['types']);
+        $this->assertSame([SubFieldType::STRING->value, SubFieldType::ARRAY->value], $editor['select']['types']);
+        $this->assertTrue($editor['select']['requiresEnum']);
+        $this->assertFalse($editor['hero']['requiresEnum']);
     }
 
     public function test_a_posted_row_resolves_its_block_from_its_type_and_children(): void

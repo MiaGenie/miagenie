@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from "vue";
+import OptionPicker from "@/Components/Genie/Strategy/OptionPicker.vue";
 
 const props = defineProps({
     modelValue: {
@@ -18,11 +19,18 @@ const props = defineProps({
         default: false,
     },
     /**
-     * A fixed list of allowed values renders as a segmented control instead of free text.
+     * A fixed list of allowed values: the value is then chosen from them (OptionPicker), never typed.
      */
     options: {
         type: Array,
         default: () => [],
+    },
+    /**
+     * How the options are offered: `pills` (all in view) or `list` (a dropdown).
+     */
+    choice: {
+        type: String,
+        default: "pills",
     },
 });
 
@@ -131,13 +139,6 @@ const onKeydown = (event) => {
     }
 };
 
-const choose = (option) => {
-    if (props.readOnly) {
-        return;
-    }
-
-    emit("update:modelValue", option);
-};
 </script>
 <style scoped>
 /* The paragraph and the textarea over it must lay the same text out the same way. */
@@ -153,7 +154,7 @@ const choose = (option) => {
     height: 100%;
     margin: 0;
     border: 0;
-    padding: 0 0.25rem;
+    padding: 0.25rem;
     font: inherit;
     letter-spacing: inherit;
     color: inherit;
@@ -163,34 +164,25 @@ const choose = (option) => {
 </style>
 <template>
     <div>
-        <div v-if="options.length" class="flex flex-wrap gap-1">
-            <button
-                v-for="option in options"
-                :key="option"
-                type="button"
-                :disabled="readOnly"
-                :class="[
-                    'rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                    option === value
-                        ? 'border-(--strategy-accent) bg-(--strategy-accent) text-(--strategy-accent-context)'
-                        : 'border-stone-600 bg-white text-gray-500 hover:border-primary-200 disabled:hover:border-stone-600',
-                ]"
-                @click="choose(option)"
-            >
-                {{ option }}
-            </button>
-        </div>
+        <OptionPicker
+            v-if="options.length"
+            :model-value="modelValue"
+            :options="options"
+            :mode="choice"
+            :read-only="readOnly"
+            @update:model-value="emit('update:modelValue', $event)"
+        />
 
         <!--
             The paragraph always holds the cell open and the textarea lies over it, so the editor is
             exactly the size of the text and nothing around it moves.
         -->
-        <div v-else class="-mx-1 mb-2 grid grid-cols-1">
+        <div v-else class="-mx-1 -mt-1 mb-1 grid grid-cols-1">
             <p
                 :class="[
-                    'editable-layer mb-0 rounded-lg px-1',
+                    'editable-layer mb-0 rounded-lg px-1 py-1',
                     editing ? 'invisible' : 'transition-colors',
-                    editing || readOnly ? '' : 'cursor-text hover:bg-stone-400',
+                    editing || readOnly ? '' : 'cursor-text ring-1 ring-inset ring-transparent hover:bg-(--strategy-editable-hover) hover:ring-(--strategy-editable-ring)',
                 ]"
                 @click="open"
             >

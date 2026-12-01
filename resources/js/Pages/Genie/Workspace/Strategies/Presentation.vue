@@ -46,7 +46,8 @@ const content = ref(cloneDeep(original));
 const processing = ref(false);
 
 const status = computed(() => {
-    return find(props.strategyStatusTypes, ['value', Number(props.record.status)])?.name ?? '';
+    let status = find(props.strategyStatusTypes, ['value', Number(props.record.status)])?.name ?? '';
+    return status.toLowerCase()
 });
 
 const readOnly = computed(() => status.value === 'APPROVED');
@@ -121,7 +122,7 @@ const approve = () => {
                     <div class="min-w-0">
                         <h1 class="font-title text-2xl font-bold text-black">{{ $t('genie.strategy') }}</h1>
                         <p class="mt-0.5 text-xs text-gray-400">
-                            {{ groups.length }} · {{ status }}
+                            {{ groups.length }} · {{ $t('genie.strategy_' + status) }}
                             <span v-if="editedCount" class="ml-1 text-primary-500">
                                 · {{ editedCount }}
                             </span>

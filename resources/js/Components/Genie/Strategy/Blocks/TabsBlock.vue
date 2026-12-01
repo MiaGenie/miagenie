@@ -60,7 +60,7 @@ const remove = () => {
 };
 </script>
 <template>
-    <div class="flex flex-col gap-md">
+    <div class="flex flex-col gap-xs">
         <div class="flex items-stretch gap-xs overflow-x-auto" role="tablist" @keydown="onKeydown">
             <button
                 v-for="(item, index) in list"
@@ -72,7 +72,7 @@ const remove = () => {
                 :aria-controls="panelId(index)"
                 :tabindex="index === current ? 0 : -1"
                 :class="[
-                    'flex min-w-32 max-w-56 flex-1 flex-col rounded-xl border px-md py-sm text-left transition-colors',
+                    'flex min-w-32 flex-1 basis-0 flex-col rounded-xl border px-md py-sm text-left transition-colors',
                     index === current
                         ? 'border-(--strategy-accent) bg-(--strategy-accent-soft)'
                         : 'border-stone-600 bg-white hover:border-primary-200',
@@ -82,7 +82,7 @@ const remove = () => {
                 <span class="text-[11px] font-bold uppercase tracking-wider text-(--strategy-accent)">
                     {{ String(index + 1).padStart(2, '0') }}
                 </span>
-                <span class="truncate text-sm font-semibold text-black">{{ item?.[headingKey] || '—' }}</span>
+                <span class="text-sm font-semibold break-words text-black">{{ item?.[headingKey] || '—' }}</span>
             </button>
 
             <AddItemButton v-if="!structureLocked" class="self-center" @click="add"/>
@@ -93,7 +93,7 @@ const remove = () => {
             :id="panelId(current)"
             role="tabpanel"
             :aria-labelledby="tabId(current)"
-            class="group flex flex-col gap-md"
+            class="group flex flex-col gap-md rounded-2xl border border-stone-600 p-md"
         >
             <SchemaField
                 v-for="key in keys"

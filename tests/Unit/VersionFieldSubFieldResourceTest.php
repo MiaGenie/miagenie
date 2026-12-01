@@ -31,6 +31,15 @@ class VersionFieldSubFieldResourceTest extends TestCase
         );
     }
 
+    public function test_an_icon_reaches_the_editor_with_its_path(): void
+    {
+        // The form posts both back, and the path is required with the icon.
+        $resource = $this->resource(['icon' => 'mdi:book-open-outline', 'icon_path' => 'M21 5Z']);
+
+        $this->assertSame('mdi:book-open-outline', $resource['icon']);
+        $this->assertSame('M21 5Z', $resource['icon_path']);
+    }
+
     public function test_cleared_or_missing_allowed_values_are_an_empty_list(): void
     {
         // A cleared translation reads back from spatie as '', which the editor must never receive.

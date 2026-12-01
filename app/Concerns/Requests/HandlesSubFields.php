@@ -178,7 +178,7 @@ trait HandlesSubFields
     /**
      * Editability is a property of the sub-field's shape, so the answer is recomputed here
      * rather than trusted: a form that hid the switch still posts whatever it last held, and
-     * a type or enum can change in the same request that sets it.
+     * a type or its children can change in the same request that sets it.
      *
      * @param  array<string, mixed>  $subField
      */
@@ -189,7 +189,6 @@ trait HandlesSubFields
         $allowed = VersionFieldSubField::allowsEditing(
             $type,
             $type->hasChildren() && filled($subField['children'] ?? []),
-            filled($subField['enum_values'] ?? []),
         );
 
         return $allowed && (bool) ($subField['editable'] ?? true);

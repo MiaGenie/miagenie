@@ -121,6 +121,7 @@ class SubFieldMetaBuilder
             $subField->block,
             $subField->type,
             $children->map(fn (VersionFieldSubField $child) => $child->type)->all(),
+            $subField->hasOptions(),
         );
 
         $class = StrategyStyle::sanitize($subField->class);
@@ -145,11 +146,7 @@ class SubFieldMetaBuilder
      */
     protected function isEditable(VersionFieldSubField $subField, Collection $children): bool
     {
-        $allowed = VersionFieldSubField::allowsEditing(
-            $subField->type,
-            $children->isNotEmpty(),
-            filled($subField->enum_values),
-        );
+        $allowed = VersionFieldSubField::allowsEditing($subField->type, $children->isNotEmpty());
 
         return $allowed && (bool) $subField->editable;
     }

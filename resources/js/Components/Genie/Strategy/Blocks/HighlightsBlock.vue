@@ -1,9 +1,10 @@
 <script setup>
 import {computed} from "vue";
-import useSchemaNode, {blockProps, isMulti, toneAt, useListItems} from "@/Composables/Genie/useSchemaNode.js";
+import useSchemaNode, {blockProps, enumOf, isMulti, toneAt, useListItems} from "@/Composables/Genie/useSchemaNode.js";
 import EditableValue from "@/Components/Genie/Strategy/EditableValue.vue";
 import MdiIcon from "@/Components/DataDisplay/Genie/MdiIcon.vue";
 import AddItemButton from "@/Components/Genie/Strategy/Blocks/Parts/AddItemButton.vue";
+import AddOptionButton from "@/Components/Genie/Strategy/Blocks/Parts/AddOptionButton.vue";
 import RemoveItemButton from "@/Components/Genie/Strategy/Blocks/Parts/RemoveItemButton.vue";
 import Sparkles from "@/Icons/Sparkles.vue";
 
@@ -14,6 +15,14 @@ const emit = defineEmits(['update:modelValue']);
 const {locked, structureLocked} = useSchemaNode(props);
 
 const {list, updateItem, removeItem, addItem} = useListItems(props, emit);
+
+/**
+ * Items with options are chosen from them, never typed: each is shown as it is, and adding one
+ * offers the options not chosen yet.
+ */
+const itemOptions = computed(() => enumOf(props.schema));
+
+const remainingOptions = computed(() => itemOptions.value.filter((option) => !list.value.includes(option)));
 
 const rotates = computed(() => isMulti(props.meta));
 </script>
@@ -33,7 +42,7 @@ const rotates = computed(() => isMulti(props.meta));
             <EditableValue
                 :model-value="item"
                 :multiline="false"
-                :read-only="locked"
+                :read-only="locked || itemOptions.length > 0"
                 class="min-w-0 flex-1 text-sm text-gray-700"
                 @update:model-value="updateItem(index, $event)"
             />
@@ -41,6 +50,11 @@ const rotates = computed(() => isMulti(props.meta));
             <RemoveItemButton v-if="!structureLocked" @click="removeItem(index)"/>
         </div>
 
-        <AddItemButton v-if="!structureLocked" @click="addItem('')"/>
+        <AddOptionButton
+            v-if="!structureLocked && itemOptions.length"
+            :options="remainingOptions"
+            @pick="addItem($event)"
+        />
+        <AddItemButton v-else-if="!structureLocked" @click="addItem('')"/>
     </div>
 </template>
