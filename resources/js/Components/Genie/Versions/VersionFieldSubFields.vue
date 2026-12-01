@@ -13,6 +13,7 @@ import Input from "@/Components/Form/Input.vue";
 import Label from "@/Components/Form/Label.vue";
 import LabelSuffix from "@/Components/Form/LabelSuffix.vue";
 import Select from "@/Components/Form/Select.vue";
+import IconPicker from "@/Components/Form/Genie/IconPicker.vue";
 import StyleTokensPicker from "@/Components/Form/Genie/StyleTokensPicker.vue";
 import Switch from "@/Components/Form/Switch.vue";
 import Textarea from "@/Components/Form/Textarea.vue";
@@ -41,6 +42,7 @@ const {
     setCodeName,
     resetForType,
     blocksFor,
+    syncBlock,
     canBeEditable,
     syncEditable,
     hasLengthFields,
@@ -60,6 +62,7 @@ const setEnumText = (subField, value) => {
         .map((item) => item.trim())
         .filter((item) => item !== "");
 
+    syncBlock(subField);
     syncEditable(subField);
 };
 </script>
@@ -128,10 +131,12 @@ const setEnumText = (subField, value) => {
                                             </label>
                                         </template>
 
-                                        <Input
-                                            v-model="element.icon"
-                                            type="text"
+                                        <IconPicker
+                                            :model-value="element.icon ?? ''"
+                                            :path="element.icon_path ?? ''"
                                             :id="fieldId('icon', index)"
+                                            @update:model-value="element.icon = $event"
+                                            @update:path="element.icon_path = $event"
                                         />
                                     </VerticalGroup>
 

@@ -120,13 +120,39 @@ class SubFieldMetaBuilderTest extends TestCase
 
     public function test_a_stored_flag_the_shape_forbids_is_not_trusted(): void
     {
-        // An enum is a choice the model made from a fixed list, so freehand editing is refused
+        // Children make the items objects, a shape rather than a value, so editing is refused
         // even though the column still reads true.
-        $style = $this->subField('style', SubFieldType::STRING, ['enum_values' => ['bold', 'plain']]);
+        $title = $this->subField('title', SubFieldType::STRING);
+        $pillars = $this->subField('pillars', SubFieldType::ARRAY, [], [$title]);
+
+        $meta = (new SubFieldMetaBuilder)->forFields([$this->field('pillars', [$pillars, $title])]);
+
+        $this->assertFalse($meta['pillars']['editable']);
+    }
+
+    public function test_a_value_with_options_keeps_its_editable_flag(): void
+    {
+        // It is chosen from its list on the page, never typed.
+        $style = $this->subField('style', SubFieldType::STRING, ['enum_values' => ['en-GB' => ['bold', 'plain']]]);
 
         $meta = (new SubFieldMetaBuilder)->forFields([$this->field('style', [$style])]);
 
-        $this->assertFalse($meta['style']['editable']);
+        $this->assertTrue($meta['style']['editable']);
+    }
+
+    public function test_an_option_block_reaches_only_a_node_with_options(): void
+    {
+        $priority = $this->subField('priority', SubFieldType::STRING, [
+            'block' => 'select',
+            'enum_values' => ['en-GB' => ['High', 'Low']],
+        ]);
+        $owner = $this->subField('owner', SubFieldType::STRING, ['block' => 'options', 'position' => 1]);
+        $action = $this->subField('action', SubFieldType::OBJECT, [], [$priority, $owner]);
+
+        $meta = (new SubFieldMetaBuilder)->forFields([$this->field('action', [$action, $priority, $owner])]);
+
+        $this->assertSame('select', $meta['action']['properties']['priority']['block']);
+        $this->assertArrayNotHasKey('block', $meta['action']['properties']['owner']);
     }
 
     public function test_a_field_with_no_sub_fields_is_left_out(): void
@@ -153,6 +179,29 @@ class SubFieldMetaBuilderTest extends TestCase
             ['editable' => true, 'block' => 'text', 'class' => 'strategy-emphasis-muted'],
             $meta['tone_of_voice']['properties']['summary'],
         );
+    }
+
+    public function test_a_picked_icon_reaches_the_node_as_its_path(): void
+    {
+        $insights = $this->subField('insights', SubFieldType::STRING, [
+            'icon' => 'mdi:lightbulb-outline',
+            'icon_path' => 'M12 2A7 7 0 0 0 5 9Z',
+        ]);
+        $channel = $this->subField('instagram', SubFieldType::BOOLEAN, ['icon' => 'instagram']);
+        $markup = $this->subField('markup', SubFieldType::STRING, [
+            'icon' => 'mdi:lightbulb-outline',
+            'icon_path' => '<path d="M0 0"/>',
+        ]);
+        $root = $this->subField('competitor', SubFieldType::OBJECT, [], [$insights, $channel, $markup]);
+
+        $meta = (new SubFieldMetaBuilder)->forFields([$this->field('competitor', [$root, $insights, $channel, $markup])]);
+
+        $properties = $meta['competitor']['properties'];
+
+        $this->assertSame('M12 2A7 7 0 0 0 5 9Z', $properties['insights']['icon']);
+        $this->assertArrayNotHasKey('icon', $properties['instagram']);
+        $this->assertArrayNotHasKey('icon', $properties['markup']);
+        $this->assertArrayNotHasKey('icon', $meta['competitor']);
     }
 
     public function test_a_block_that_does_not_fit_the_shape_is_dropped(): void

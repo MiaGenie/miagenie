@@ -10,6 +10,7 @@ use App\Models\VersionField;
 use App\Models\VersionFieldSubField;
 use App\Rules\SnakeCase;
 use App\Rules\StrategyStyleTokens;
+use App\Support\MdiIcon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 
@@ -42,7 +43,14 @@ trait HandlesSubFields
             $rules[$prefix.'.required'] = ['nullable', 'boolean'];
             $rules[$prefix.'.editable'] = ['nullable', 'boolean'];
             $rules[$prefix.'.enum_values'] = ['nullable', 'array'];
-            $rules[$prefix.'.icon'] = ['nullable', 'string', 'max:255'];
+            $rules[$prefix.'.icon'] = ['nullable', 'string', 'max:'.MdiIcon::MAX_NAME_LENGTH, 'regex:'.MdiIcon::NAME_PATTERN];
+            $rules[$prefix.'.icon_path'] = [
+                'nullable',
+                'required_with:'.$prefix.'.icon',
+                'string',
+                'max:'.MdiIcon::MAX_PATH_LENGTH,
+                'regex:'.MdiIcon::PATH_PATTERN,
+            ];
             $rules[$prefix.'.class'] = ['nullable', 'max:255', new StrategyStyleTokens];
             $rules[$prefix.'.block'] = ['nullable', Rule::enum(StrategyBlock::class)];
             $rules[$prefix.'.children'] = ['nullable', 'array'];
@@ -170,7 +178,7 @@ trait HandlesSubFields
     /**
      * Editability is a property of the sub-field's shape, so the answer is recomputed here
      * rather than trusted: a form that hid the switch still posts whatever it last held, and
-     * a type or enum can change in the same request that sets it.
+     * a type or its children can change in the same request that sets it.
      *
      * @param  array<string, mixed>  $subField
      */
@@ -181,7 +189,6 @@ trait HandlesSubFields
         $allowed = VersionFieldSubField::allowsEditing(
             $type,
             $type->hasChildren() && filled($subField['children'] ?? []),
-            filled($subField['enum_values'] ?? []),
         );
 
         return $allowed && (bool) ($subField['editable'] ?? true);
@@ -335,7 +342,7 @@ trait HandlesSubFields
                     'required' => $subField['required'] ?? true,
                     'editable' => $this->resolveEditable($subField),
                     'enum_values' => $enumValues ?: null,
-                    'icon' => $subField['icon'] ?? null,
+                    ...MdiIcon::sanitize($subField['icon'] ?? null, $subField['icon_path'] ?? null),
                     'class' => StrategyStyle::sanitize($subField['class'] ?? null),
                     'block' => StrategyBlock::forRow($subField)?->value,
                     'position' => $position,

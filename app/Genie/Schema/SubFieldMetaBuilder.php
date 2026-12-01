@@ -7,6 +7,7 @@ use App\Enums\StrategyStyle;
 use App\Enums\SubFieldType;
 use App\Models\VersionField;
 use App\Models\VersionFieldSubField;
+use App\Support\MdiIcon;
 use Illuminate\Support\Collection;
 
 /**
@@ -19,8 +20,9 @@ use Illuminate\Support\Collection;
  * strategy pages, so they travel beside the schema in a tree of the same shape — node for node —
  * and the page walks the two together.
  *
- * A node carries `block` (a `StrategyBlock` that fits it) and `class` (its `StrategyStyle` tokens)
- * only when the sub-field sets them; without a block the page infers the layout from the schema.
+ * A node carries `block` (a `StrategyBlock` that fits it), `class` (its `StrategyStyle` tokens) and
+ * `icon` (the SVG path of its icon) only when the sub-field sets them; without a block the page
+ * infers the layout from the schema.
  */
 class SubFieldMetaBuilder
 {
@@ -104,14 +106,14 @@ class SubFieldMetaBuilder
     }
 
     /**
-     * The sub-field's block and style tokens, as far as they are valid for it.
+     * The sub-field's block, style tokens and icon, as far as they are valid for it.
      *
      * Checked against the shape rather than trusted, as editability is: the stored block may
      * predate a change of type or children, and a row written by any other route than the admin
      * form may hold anything.
      *
      * @param  Collection<int, VersionFieldSubField>  $children
-     * @return array{block?: string, class?: string}
+     * @return array{block?: string, class?: string, icon?: string}
      */
     protected function styling(VersionFieldSubField $subField, Collection $children): array
     {
@@ -119,13 +121,17 @@ class SubFieldMetaBuilder
             $subField->block,
             $subField->type,
             $children->map(fn (VersionFieldSubField $child) => $child->type)->all(),
+            $subField->hasOptions(),
         );
 
         $class = StrategyStyle::sanitize($subField->class);
 
+        $icon = MdiIcon::sanitize($subField->icon, $subField->icon_path)['icon_path'];
+
         return array_filter([
             'block' => $block?->value,
             'class' => $class,
+            'icon' => $icon,
         ], fn (?string $value) => $value !== null);
     }
 
@@ -140,11 +146,7 @@ class SubFieldMetaBuilder
      */
     protected function isEditable(VersionFieldSubField $subField, Collection $children): bool
     {
-        $allowed = VersionFieldSubField::allowsEditing(
-            $subField->type,
-            $children->isNotEmpty(),
-            filled($subField->enum_values),
-        );
+        $allowed = VersionFieldSubField::allowsEditing($subField->type, $children->isNotEmpty());
 
         return $allowed && (bool) $subField->editable;
     }

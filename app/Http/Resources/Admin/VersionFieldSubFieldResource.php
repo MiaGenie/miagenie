@@ -28,6 +28,7 @@ class VersionFieldSubFieldResource extends JsonResource
             'editable' => $this->editable,
             'enum_values' => array_values((array) ($this->enum_values ?: [])),
             'icon' => $this->icon,
+            'icon_path' => $this->icon_path,
             'class' => $this->class,
             'block' => $this->block,
             'position' => $this->position,

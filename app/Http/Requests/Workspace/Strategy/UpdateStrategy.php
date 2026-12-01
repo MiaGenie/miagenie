@@ -3,28 +3,38 @@
 namespace App\Http\Requests\Workspace\Strategy;
 
 use App\Concerns\IngestVersionsContent;
+use App\Concerns\StrategySchemas;
 use App\Models\Strategy;
 use App\Models\Version;
+use App\Rules\StrategyOptionValues;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
 
 class UpdateStrategy extends FormRequest
 {
     use IngestVersionsContent;
-
-    private array $validationRules;
+    use StrategySchemas;
 
     private Collection $fieldList;
 
     private ?Strategy $strategy = null;
 
     /**
-     * @return array
+     * A value with a fixed list of options must be one of them; the rest of the content is the
+     * customer's to write.
+     *
+     * @return array<string, array<int, mixed>>
      */
-    /*    public function rules(): array
-        {
-            return $this->validationRules;
-        }*/
+    public function rules(): array
+    {
+        return [
+            'content' => [
+                'nullable',
+                'array',
+                new StrategyOptionValues($this->getStrategySchemas($this->strategy()), $this->strategy()->content ?? []),
+            ],
+        ];
+    }
 
     /**
      * Write the edited fields back.
@@ -53,8 +63,6 @@ class UpdateStrategy extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->fieldList = $this->version()->strategies()->with('options')->get();
-
-        //        $this->validationRules = $this->getValidationRules()->toArray();
     }
 
     /**

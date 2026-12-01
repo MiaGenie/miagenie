@@ -7,6 +7,7 @@ use App\Configs\AnthropicConfig;
 use App\Configs\DeepSeekConfig;
 use App\Configs\GeminiConfig;
 use App\Configs\OpenAIConfig;
+use App\Configs\SupportConfig;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -19,6 +20,7 @@ class ConfigsController extends Controller
     {
         return Inertia::render('Genie/Admin/Config/Index', [
             'configs' => array_map(fn (Config $config) => $config->all(), $this->configs()),
+            'supportEmailDefault' => SupportConfig::DEFAULT_EMAIL,
         ]);
     }
 
@@ -28,6 +30,8 @@ class ConfigsController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
+        $request->validate(['support.email' => app(SupportConfig::class)->rules()['email']]);
+
         foreach ($this->configs() as $group => $config) {
             if (! $request->has($group)) {
                 continue;
@@ -40,13 +44,13 @@ class ConfigsController extends Controller
     }
 
     /**
-     * The provider configs editable on this page, keyed by their group.
+     * The configs editable on this page, keyed by their group.
      *
      * @return array<string, Config>
      */
     private function configs(): array
     {
-        return collect([OpenAIConfig::class, AnthropicConfig::class, GeminiConfig::class, DeepSeekConfig::class])
+        return collect([OpenAIConfig::class, AnthropicConfig::class, GeminiConfig::class, DeepSeekConfig::class, SupportConfig::class])
             ->map(fn (string $class) => app($class))
             ->keyBy(fn (Config $config) => $config->group())
             ->all();

@@ -197,14 +197,14 @@ const generate = () => {
                     <Exclamation/>
                 </template>
 
-                <Link href="mailto:hello@miagenie.com">
+                <a :href="`mailto:${$page.props.genie.support_email}`">
                     <SecondaryButton>
                         <template #icon>
                             <Support/>
                         </template>
                         {{ $t('genie.support') }}
                     </SecondaryButton>
-                </Link>
+                </a>
             </StateCard>
 
         </div>

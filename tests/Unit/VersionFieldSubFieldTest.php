@@ -8,28 +8,36 @@ use Tests\TestCase;
 
 class VersionFieldSubFieldTest extends TestCase
 {
-    public function test_a_plain_string_is_editable(): void
+    public function test_a_string_is_editable(): void
     {
+        // One with options too: the pages only let it be chosen from them.
         $this->assertTrue(
-            VersionFieldSubField::allowsEditing(SubFieldType::STRING, false, false)
+            VersionFieldSubField::allowsEditing(SubFieldType::STRING, false)
         );
     }
 
-    public function test_an_enum_is_not_editable(): void
+    public function test_a_value_with_options_is_editable(): void
     {
-        $this->assertFalse(
-            VersionFieldSubField::allowsEditing(SubFieldType::STRING, false, true)
-        );
+        $subField = new VersionFieldSubField([
+            'name' => ['en-GB' => 'Priority'],
+            'sub_code_name' => 'priority',
+            'type' => SubFieldType::STRING,
+            'enum_values' => ['en-GB' => ['Critical', 'High', 'Medium']],
+        ]);
+
+        $subField->setRelation('children', collect());
+
+        $this->assertTrue($subField->supportsEditing());
     }
 
     public function test_an_object_is_never_editable(): void
     {
         $this->assertFalse(
-            VersionFieldSubField::allowsEditing(SubFieldType::OBJECT, true, false)
+            VersionFieldSubField::allowsEditing(SubFieldType::OBJECT, true)
         );
 
         $this->assertFalse(
-            VersionFieldSubField::allowsEditing(SubFieldType::OBJECT, false, false)
+            VersionFieldSubField::allowsEditing(SubFieldType::OBJECT, false)
         );
     }
 
@@ -37,23 +45,18 @@ class VersionFieldSubFieldTest extends TestCase
     {
         // Children are what turn an array's items into objects.
         $this->assertTrue(
-            VersionFieldSubField::allowsEditing(SubFieldType::ARRAY, false, false)
+            VersionFieldSubField::allowsEditing(SubFieldType::ARRAY, false)
         );
 
         $this->assertFalse(
-            VersionFieldSubField::allowsEditing(SubFieldType::ARRAY, true, false)
-        );
-
-        // An array's enum values constrain each of its items, so it is a choice as well.
-        $this->assertFalse(
-            VersionFieldSubField::allowsEditing(SubFieldType::ARRAY, false, true)
+            VersionFieldSubField::allowsEditing(SubFieldType::ARRAY, true)
         );
     }
 
     public function test_a_boolean_is_editable(): void
     {
         $this->assertTrue(
-            VersionFieldSubField::allowsEditing(SubFieldType::BOOLEAN, false, false)
+            VersionFieldSubField::allowsEditing(SubFieldType::BOOLEAN, false)
         );
     }
 

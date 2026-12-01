@@ -4,12 +4,16 @@ namespace Tests\Unit;
 
 use App\Enums\RuleType;
 use App\Enums\SubFieldType;
+use App\Enums\VersionGroupType;
 use App\Genie\Schema\StepSchemaBuilder;
 use App\Models\Rule;
 use App\Models\RuleStep;
 use App\Models\VersionField;
 use App\Models\VersionFieldSubField;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class StepSchemaBuilderTest extends TestCase
@@ -231,6 +235,74 @@ class StepSchemaBuilderTest extends TestCase
 
         $this->assertSame(['about', 'brand_values'], array_keys($schema['properties']));
         $this->assertSame(['about', 'brand_values'], $schema['required']);
+    }
+
+    /**
+     * The only cases here that read the database: resolving a step's fields by code_name.
+     *
+     * @param  array<string, int>  $positions  code_name => position
+     */
+    protected function storedFields(array $positions): void
+    {
+        config()->set('database.connections.step_schema_builder', [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+        ]);
+        config()->set('database.default', 'step_schema_builder');
+        DB::purge('step_schema_builder');
+
+        Schema::create('genie_version_fields', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('version_id');
+            $table->tinyInteger('group_type');
+            $table->string('code_name');
+            $table->integer('position');
+        });
+
+        Schema::create('genie_version_field_sub_fields', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('field_id');
+            $table->integer('position');
+        });
+
+        foreach ($positions as $codeName => $position) {
+            VersionField::query()->insert([
+                'version_id' => 1,
+                'group_type' => VersionGroupType::STRATEGIES->value,
+                'code_name' => $codeName,
+                'position' => $position,
+            ]);
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $output
+     */
+    protected function stepWriting(array $output): RuleStep
+    {
+        $step = new RuleStep(['name' => 'Goals', 'output' => $output]);
+        $step->setRelation('rule', new Rule(['rule_type' => RuleType::STRATEGY, 'version_id' => 1]));
+
+        return $step;
+    }
+
+    public function test_a_steps_fields_follow_the_version_order_rather_than_the_output_order(): void
+    {
+        $this->storedFields(['secondary_goals' => 6, 'main_goal' => 5]);
+
+        $fields = (new StepSchemaBuilder)->resolveFields($this->stepWriting(['secondary_goals', 'main_goal']));
+
+        $this->assertSame(['main_goal', 'secondary_goals'], $fields->pluck('code_name')->all());
+    }
+
+    public function test_a_step_naming_a_missing_field_resolves_to_nothing(): void
+    {
+        $this->storedFields(['main_goal' => 5]);
+
+        $fields = (new StepSchemaBuilder)->resolveFields($this->stepWriting(['main_goal', 'secondary_goals']));
+
+        $this->assertNull($fields);
     }
 
     public function test_an_ideas_step_states_its_schema_in_code_rather_than_from_sub_fields(): void

@@ -610,6 +610,10 @@
         --strategy-accent-strong: var(--color-primary-700);
         --strategy-accent-soft: var(--color-primary-50);
         --strategy-accent-context: var(--color-primary-context);
+        --strategy-label: var(--color-gray-400);
+        /* The hover of an editable value: translucent neutrals, so it reads on light cards and dark banners alike. */
+        --strategy-editable-hover: #dddddd30;
+        --strategy-editable-ring: #88888888;
     }
 }
 
@@ -643,6 +647,67 @@
         --strategy-accent-context: var(--color-white);
     }
 
+    /* The soft shades are the palette of the strategy mockups; the accents are dark enough to be read on white. */
+    .strategy-tone-lilac {
+        --strategy-accent: var(--color-miagenie-900);
+        --strategy-accent-strong: var(--color-miagenie-text-900);
+        --strategy-accent-soft: #e8ddff;
+        --strategy-accent-context: var(--color-white);
+    }
+
+    .strategy-tone-pink {
+        --strategy-accent: #a3369b;
+        --strategy-accent-strong: #6f2169;
+        --strategy-accent-soft: #fee4f1;
+        --strategy-accent-context: var(--color-white);
+    }
+
+    .strategy-tone-blue {
+        --strategy-accent: #3b4fd8;
+        --strategy-accent-strong: var(--color-miagenie-text-900);
+        --strategy-accent-soft: #e0e3ff;
+        --strategy-accent-context: var(--color-white);
+    }
+
+    .strategy-tone-green {
+        --strategy-accent: #3f7f0b;
+        --strategy-accent-strong: #2c5a07;
+        --strategy-accent-soft: #eef8e5;
+        --strategy-accent-context: var(--color-white);
+    }
+
+    .strategy-tone-red {
+        --strategy-accent: #e50649;
+        --strategy-accent-strong: #a10433;
+        --strategy-accent-soft: #fee4ec;
+        --strategy-accent-context: var(--color-white);
+    }
+
+    .strategy-tone-amber {
+        --strategy-accent: var(--color-amber-700);
+        --strategy-accent-strong: var(--color-amber-800);
+        --strategy-accent-soft: var(--color-amber-50);
+        --strategy-accent-context: var(--color-white);
+    }
+
+    .strategy-tone-neutral {
+        --strategy-accent: var(--color-gray-600);
+        --strategy-accent-strong: var(--color-gray-800);
+        --strategy-accent-soft: var(--color-gray-100);
+        --strategy-accent-context: var(--color-white);
+    }
+
+    /*
+     * Multicolour keeps the default accent: the blocks that draw several children or items read the token and
+     * give each one the next tone of their rotation instead.
+     */
+    .strategy-tone-multi {
+        --strategy-accent: var(--color-primary-500);
+        --strategy-accent-strong: var(--color-primary-700);
+        --strategy-accent-soft: var(--color-primary-50);
+        --strategy-accent-context: var(--color-primary-context);
+    }
+
     .strategy-emphasis-highlight {
         @apply rounded-xl border-l-4 px-md py-sm;
         border-left-color: var(--strategy-accent);
@@ -651,6 +716,14 @@
 
     .strategy-emphasis-muted {
         @apply opacity-70;
+    }
+
+    /* A tinted panel; the label drawn inside it (SchemaField) takes the accent. */
+    .strategy-emphasis-callout {
+        @apply rounded-xl border px-md py-sm font-semibold;
+        --strategy-label: var(--strategy-accent);
+        border-color: color-mix(in srgb, var(--strategy-accent) 25%, transparent);
+        background-color: var(--strategy-accent-soft);
     }
 
     .strategy-animate-fade-in {

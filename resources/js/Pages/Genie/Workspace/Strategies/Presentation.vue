@@ -6,6 +6,8 @@ import {useI18n} from "vue-i18n";
 import useNotifications from "@/Composables/useNotifications";
 import SectionCard from "@/Components/Genie/Strategy/SectionCard.vue";
 import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
+import SectionMember from "@/Components/Genie/Strategy/SectionMember.vue";
+import {fieldsOf, groupSections, sectionVariant} from "@/Composables/Genie/useStrategySections.js";
 import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
 import SecondaryButton from "@/Components/Button/SecondaryButton.vue";
 import Save from "@/Icons/Genie/Save.vue";
@@ -44,10 +46,11 @@ const content = ref(cloneDeep(original));
 const processing = ref(false);
 
 const status = computed(() => {
-    return find(props.strategyStatusTypes, ['value', Number(props.record.status)])?.name ?? '';
+    let status = find(props.strategyStatusTypes, ['value', Number(props.record.status)])?.name ?? '';
+    return status.toLowerCase()
 });
 
-const readOnly = computed(() => status.value === 'APPROVED');
+const readOnly = computed(() => status.value === 'approved');
 
 /**
  * Only the fields the run actually wrote are worth a card; a version can carry fields an older
@@ -59,7 +62,14 @@ const sections = computed(() => {
     });
 });
 
+/**
+ * The cards drawn: a merged field joins the card before it.
+ */
+const groups = computed(() => groupSections(sections.value));
+
 const isEdited = (codeName) => !isEqual(content.value[codeName], original[codeName]);
+
+const isGroupEdited = (group) => fieldsOf(group).some((field) => isEdited(field.code_name));
 
 const editedCount = computed(() => sections.value.filter((field) => isEdited(field.code_name)).length);
 
@@ -112,7 +122,7 @@ const approve = () => {
                     <div class="min-w-0">
                         <h1 class="font-title text-2xl font-bold text-black">{{ $t('genie.strategy') }}</h1>
                         <p class="mt-0.5 text-xs text-gray-400">
-                            {{ sections.length }} · {{ status }}
+                            {{ groups.length }} · {{ $t('genie.strategy_' + status) }}
                             <span v-if="editedCount" class="ml-1 text-primary-500">
                                 · {{ editedCount }}
                             </span>
@@ -147,17 +157,17 @@ const approve = () => {
 
                 <nav class="sticky top-28 hidden w-56 shrink-0 lg:block">
                     <ul class="flex flex-col gap-0.5">
-                        <li v-for="(field, index) in sections" :key="field.code_name">
+                        <li v-for="(group, index) in groups" :key="group.lead.code_name">
                             <a
-                                :href="`#section-${field.code_name}`"
+                                :href="`#section-${group.lead.code_name}`"
                                 class="flex items-center gap-xs rounded-lg px-2 py-1.5 text-xs text-gray-500 transition-colors hover:bg-primary-50 hover:text-primary-500"
                             >
                                 <span class="w-5 shrink-0 text-right font-mono text-[10px] text-gray-300">
                                     {{ String(index + 1).padStart(2, '0') }}
                                 </span>
-                                <span class="truncate">{{ field.name }}</span>
+                                <span class="truncate">{{ group.lead.name }}</span>
                                 <span
-                                    v-if="isEdited(field.code_name)"
+                                    v-if="isGroupEdited(group)"
                                     class="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-primary-500"
                                 ></span>
                             </a>
@@ -167,27 +177,45 @@ const approve = () => {
 
                 <div class="flex min-w-0 flex-1 flex-col gap-lg">
                     <SectionCard
-                        v-for="(field, index) in sections"
-                        :id="`section-${field.code_name}`"
-                        :key="field.code_name"
-                        :title="field.name"
-                        :description="field.description"
-                        :icon="field.icon_path ?? ''"
+                        v-for="(group, index) in groups"
+                        :id="`section-${group.lead.code_name}`"
+                        :key="group.lead.code_name"
+                        :title="group.lead.name"
+                        :description="group.lead.description"
+                        :icon="group.lead.icon_path ?? ''"
                         :index="index"
                         :accent="index"
-                        :edited="isEdited(field.code_name)"
-                        :variant="field.block || 'card'"
-                        :styles="field.class ?? ''"
+                        :edited="isGroupEdited(group)"
+                        :variant="sectionVariant(group.lead)"
+                        :styles="group.lead.class ?? ''"
                     >
                         <template #badge>{{ $t('general.edit') }}</template>
 
                         <SchemaNode
-                            :schema="schemas[field.code_name]"
-                            :meta="meta[field.code_name]"
-                            :model-value="content[field.code_name]"
+                            :schema="schemas[group.lead.code_name]"
+                            :meta="meta[group.lead.code_name]"
+                            :model-value="content[group.lead.code_name]"
                             :read-only="readOnly"
-                            @update:model-value="update(field.code_name, $event)"
+                            @update:model-value="update(group.lead.code_name, $event)"
                         />
+
+                        <SectionMember
+                            v-for="field in group.members"
+                            :id="`section-${field.code_name}`"
+                            :key="field.code_name"
+                            :title="field.name"
+                            :description="field.description ?? ''"
+                            :icon="field.icon_path ?? ''"
+                            :styles="field.class ?? ''"
+                        >
+                            <SchemaNode
+                                :schema="schemas[field.code_name]"
+                                :meta="meta[field.code_name]"
+                                :model-value="content[field.code_name]"
+                                :read-only="readOnly"
+                                @update:model-value="update(field.code_name, $event)"
+                            />
+                        </SectionMember>
                     </SectionCard>
                 </div>
 

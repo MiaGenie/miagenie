@@ -100,6 +100,23 @@ class VersionExporterTest extends TestCase
         $this->assertSame(['sub_6'], array_column($nested[1]['children'][1]['children'][0]['children'], 'sub_code_name'));
     }
 
+    public function test_a_sub_fields_styling_and_icon_travel_with_it(): void
+    {
+        $insights = $this->subField(1, null, 0, 'insights')->fill([
+            'block' => 'hero',
+            'class' => 'strategy-tone-amber strategy-emphasis-callout',
+            'icon' => 'mdi:lightbulb-outline',
+            'icon_path' => 'M12 2A7 7 0 0 0 5 9Z',
+        ]);
+
+        $exported = $this->exporter()->exportSubFields(new Collection([$insights]))[0];
+
+        $this->assertSame('hero', $exported['block']);
+        $this->assertSame('strategy-tone-amber strategy-emphasis-callout', $exported['class']);
+        $this->assertSame('mdi:lightbulb-outline', $exported['icon']);
+        $this->assertSame('M12 2A7 7 0 0 0 5 9Z', $exported['icon_path']);
+    }
+
     public function test_parent_ids_handed_back_as_strings_still_nest(): void
     {
         $child = $this->subField(2, null, 0);

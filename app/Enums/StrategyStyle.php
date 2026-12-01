@@ -13,7 +13,9 @@ use Illuminate\Support\Collection;
  * in the sources, so one typed into the admin would silently not render.
  *
  * A tone only reassigns the `--strategy-accent*` variables, so it recolours everything below the
- * node that carries it.
+ * node that carries it. `strategy-tone-multi` is the exception: it keeps the default accent and asks
+ * a block that draws several children or items to give each the next tone of a fixed rotation
+ * (`toneAt()` in `resources/js/Composables/Genie/useSchemaNode.js`).
  */
 enum StrategyStyle: string
 {
@@ -21,8 +23,17 @@ enum StrategyStyle: string
     case TONE_MIAGENIE = 'strategy-tone-miagenie';
     case TONE_CYAN = 'strategy-tone-cyan';
     case TONE_ORANGE = 'strategy-tone-orange';
+    case TONE_LILAC = 'strategy-tone-lilac';
+    case TONE_PINK = 'strategy-tone-pink';
+    case TONE_BLUE = 'strategy-tone-blue';
+    case TONE_GREEN = 'strategy-tone-green';
+    case TONE_RED = 'strategy-tone-red';
+    case TONE_AMBER = 'strategy-tone-amber';
+    case TONE_NEUTRAL = 'strategy-tone-neutral';
+    case TONE_MULTI = 'strategy-tone-multi';
     case EMPHASIS_HIGHLIGHT = 'strategy-emphasis-highlight';
     case EMPHASIS_MUTED = 'strategy-emphasis-muted';
+    case EMPHASIS_CALLOUT = 'strategy-emphasis-callout';
     case ANIMATE_FADE_IN = 'strategy-animate-fade-in';
     case ANIMATE_SLIDE_UP = 'strategy-animate-slide-up';
 
@@ -32,9 +43,18 @@ enum StrategyStyle: string
             self::TONE_PRIMARY,
             self::TONE_MIAGENIE,
             self::TONE_CYAN,
-            self::TONE_ORANGE => StrategyStyleCategory::TONE,
+            self::TONE_ORANGE,
+            self::TONE_LILAC,
+            self::TONE_PINK,
+            self::TONE_BLUE,
+            self::TONE_GREEN,
+            self::TONE_RED,
+            self::TONE_AMBER,
+            self::TONE_NEUTRAL,
+            self::TONE_MULTI => StrategyStyleCategory::TONE,
             self::EMPHASIS_HIGHLIGHT,
-            self::EMPHASIS_MUTED => StrategyStyleCategory::EMPHASIS,
+            self::EMPHASIS_MUTED,
+            self::EMPHASIS_CALLOUT => StrategyStyleCategory::EMPHASIS,
             self::ANIMATE_FADE_IN,
             self::ANIMATE_SLIDE_UP => StrategyStyleCategory::ANIMATION,
         };

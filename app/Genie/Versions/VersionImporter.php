@@ -305,16 +305,18 @@ class VersionImporter
     }
 
     /**
-     * A sub-field's block, when it fits the sub-field's type and children, and its style tokens.
+     * A sub-field's block, when it fits the sub-field's type and children, its style tokens and its
+     * icon, kept only when both the name and the path pass `MdiIcon`, as the admin form keeps them.
      *
      * @param  array<string, mixed>  $row
-     * @return array{block: string|null, class: string|null}
+     * @return array{block: string|null, class: string|null, icon: string|null, icon_path: string|null}
      */
     public function subFieldStyling(array $row): array
     {
         return [
             'block' => StrategyBlock::forRow($row)?->value,
             'class' => StrategyStyle::sanitize($row['class'] ?? null),
+            ...MdiIcon::sanitize($row['icon'] ?? null, $row['icon_path'] ?? null),
         ];
     }
 

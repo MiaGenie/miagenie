@@ -1,7 +1,7 @@
 <script setup>
 import {computed} from "vue";
-import useSchemaNode, {blockProps, labelOf} from "@/Composables/Genie/useSchemaNode.js";
-import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
+import useSchemaNode, {blockProps} from "@/Composables/Genie/useSchemaNode.js";
+import SchemaField from "@/Components/Genie/Strategy/SchemaField.vue";
 
 const props = defineProps(blockProps);
 
@@ -17,20 +17,17 @@ const updateProperty = (key, value) => {
 </script>
 <template>
     <div class="flex flex-col gap-md">
-        <div v-for="(child, key) in properties" :key="key">
-            <p class="mb-xs text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                {{ labelOf(key, child) }}
-            </p>
-
-            <SchemaNode
-                :schema="child"
-                :model-value="modelValue?.[key] ?? null"
-                :depth="depth + 1"
-                :read-only="readOnly"
-                :meta="childMeta(key)"
-                :structure-only="structureOnly"
-                @update:model-value="updateProperty(key, $event)"
-            />
-        </div>
+        <SchemaField
+            v-for="(child, key) in properties"
+            :key="key"
+            :name="key"
+            :schema="child"
+            :model-value="modelValue?.[key] ?? null"
+            :depth="depth + 1"
+            :read-only="readOnly"
+            :meta="childMeta(key)"
+            :structure-only="structureOnly"
+            @update:model-value="updateProperty(key, $event)"
+        />
     </div>
 </template>

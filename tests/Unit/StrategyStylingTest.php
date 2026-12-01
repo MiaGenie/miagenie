@@ -169,6 +169,87 @@ class StrategyStylingTest extends TestCase
         $this->assertFalse(StrategyBlock::CARDS->fits(SubFieldType::ARRAY, $boolean));
     }
 
+    public function test_each_mockup_block_fits_its_own_shape_only(): void
+    {
+        $string = [SubFieldType::STRING];
+
+        $this->assertTrue(StrategyBlock::HERO->fits(SubFieldType::STRING, []));
+        $this->assertFalse(StrategyBlock::HERO->fits(SubFieldType::ARRAY, []));
+
+        foreach ([StrategyBlock::CHIPS, StrategyBlock::TILES, StrategyBlock::HIGHLIGHTS] as $block) {
+            $this->assertTrue($block->fits(SubFieldType::ARRAY, []), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::ARRAY, $string), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::STRING, []), $block->name);
+        }
+
+        foreach ([StrategyBlock::SWATCHES, StrategyBlock::ACCORDION, StrategyBlock::TIMELINE, StrategyBlock::TABS] as $block) {
+            $this->assertTrue($block->fits(SubFieldType::ARRAY, $string), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::ARRAY, []), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::OBJECT, $string), $block->name);
+        }
+
+        foreach ([StrategyBlock::QUADRANTS, StrategyBlock::COLUMNS, StrategyBlock::COLLAPSIBLE] as $block) {
+            $this->assertTrue($block->fits(SubFieldType::OBJECT, [SubFieldType::ARRAY, SubFieldType::STRING]), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::ARRAY, $string), $block->name);
+        }
+    }
+
+    public function test_the_option_blocks_fit_a_value_or_a_list_of_values_with_options(): void
+    {
+        foreach ([StrategyBlock::OPTIONS, StrategyBlock::SELECT] as $block) {
+            $this->assertTrue($block->fits(SubFieldType::STRING, [], true), $block->name);
+            $this->assertTrue($block->fits(SubFieldType::ARRAY, [], true), $block->name);
+
+            $this->assertFalse($block->fits(SubFieldType::STRING, []), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::ARRAY, [SubFieldType::STRING], true), $block->name);
+            $this->assertFalse($block->fits(SubFieldType::BOOLEAN, [], true), $block->name);
+        }
+
+        // The other blocks take a value with options as they take any other.
+        $this->assertTrue(StrategyBlock::HERO->fits(SubFieldType::STRING, [], true));
+        $this->assertTrue(StrategyBlock::CHIPS->fits(SubFieldType::ARRAY, [], true));
+    }
+
+    public function test_a_row_reads_its_options_from_the_form_or_an_export(): void
+    {
+        $priority = [...$this->subField('priority', SubFieldType::STRING, 'select'), 'enum_values' => ['High', 'Low']];
+
+        $this->assertSame(StrategyBlock::SELECT, StrategyBlock::forRow($priority));
+        $this->assertSame(StrategyBlock::SELECT, StrategyBlock::forRow([...$priority, 'enum_values' => ['en-GB' => ['High', 'Low']]]));
+
+        $this->assertNull(StrategyBlock::forRow([...$priority, 'enum_values' => []]));
+        $this->assertNull(StrategyBlock::forRow([...$priority, 'enum_values' => ['en-GB' => null]]));
+        $this->assertNull(StrategyBlock::forRow([...$priority, 'enum_values' => ['', null]]));
+    }
+
+    public function test_an_option_block_without_options_is_refused_at_any_depth(): void
+    {
+        $actions = $this->subField('actions', SubFieldType::ARRAY, null, [
+            [...$this->subField('priority', SubFieldType::STRING, 'select'), 'enum_values' => ['High', 'Low']],
+            $this->subField('owner', SubFieldType::STRING, 'options'),
+        ]);
+
+        $errors = $this->errors(['sub_fields' => [$actions]]);
+
+        $this->assertArrayNotHasKey('sub_fields.0.children.0.block', $errors);
+        $this->assertArrayHasKey('sub_fields.0.children.1.block', $errors);
+    }
+
+    public function test_the_editor_is_offered_every_block_with_what_it_fits(): void
+    {
+        $editor = StrategyBlock::forEditor()->keyBy('value');
+
+        $this->assertCount(count(StrategyBlock::cases()), $editor);
+        $this->assertSame([SubFieldType::ARRAY->value], $editor['accordion']['types']);
+        $this->assertTrue($editor['accordion']['requiresChildren']);
+        $this->assertFalse($editor['chips']['requiresChildren']);
+        $this->assertNull($editor['collapsible']['requiresChildren']);
+        $this->assertSame([SubFieldType::STRING->value], $editor['hero']['types']);
+        $this->assertSame([SubFieldType::STRING->value, SubFieldType::ARRAY->value], $editor['select']['types']);
+        $this->assertTrue($editor['select']['requiresEnum']);
+        $this->assertFalse($editor['hero']['requiresEnum']);
+    }
+
     public function test_a_posted_row_resolves_its_block_from_its_type_and_children(): void
     {
         $title = $this->subField('title', SubFieldType::STRING);
@@ -216,6 +297,23 @@ class StrategyStylingTest extends TestCase
         $this->assertFalse($this->passesTokens('strategy-tone-orange text-red-500'));
         $this->assertFalse($this->passesTokens('strategy-tone-orange strategy-tone-cyan'));
         $this->assertFalse($this->passesTokens(['strategy-tone-orange']));
+    }
+
+    public function test_the_mockup_tokens_are_tones_and_an_emphasis(): void
+    {
+        foreach (['lilac', 'pink', 'blue', 'green', 'red', 'amber', 'neutral', 'multi'] as $tone) {
+            $this->assertSame(StrategyStyleCategory::TONE, StrategyStyle::from('strategy-tone-'.$tone)->category(), $tone);
+        }
+
+        $this->assertSame(StrategyStyleCategory::EMPHASIS, StrategyStyle::EMPHASIS_CALLOUT->category());
+        $this->assertTrue($this->passesTokens('strategy-tone-amber strategy-emphasis-callout'));
+        $this->assertFalse($this->passesTokens('strategy-tone-multi strategy-tone-green'));
+    }
+
+    public function test_a_strategy_field_may_merge_into_the_previous_section(): void
+    {
+        $this->assertSame(['block' => 'merged', 'class' => null], $this->attributes(['block' => 'merged']));
+        $this->assertSame(['block' => 'merged', 'class' => null], $this->attributes(['block' => 'merged'], UpdateVersionField::class));
     }
 
     public function test_a_strategy_field_stores_its_section_and_style_tokens(): void
@@ -287,6 +385,24 @@ class StrategyStylingTest extends TestCase
 
         $this->assertArrayNotHasKey('sub_fields.0.class', $this->errors(['sub_fields' => [[...$about, 'class' => 'strategy-emphasis-highlight']]]));
         $this->assertArrayHasKey('sub_fields.0.class', $this->errors(['sub_fields' => [[...$about, 'class' => 'font-bold']]]));
+    }
+
+    public function test_a_sub_field_icon_is_a_picked_icon_name_with_its_path(): void
+    {
+        $nested = fn (array $icon) => ['sub_fields' => [
+            $this->subField('competitors', SubFieldType::ARRAY, null, [
+                [...$this->subField('insights', SubFieldType::STRING), ...$icon],
+            ]),
+        ]];
+
+        $errors = $this->errors($nested(['icon' => 'mdi:lightbulb-outline', 'icon_path' => 'M12 2A7 7 0 0 0 5 9Z']));
+
+        $this->assertArrayNotHasKey('sub_fields.0.children.0.icon', $errors);
+        $this->assertArrayNotHasKey('sub_fields.0.children.0.icon_path', $errors);
+
+        $this->assertArrayHasKey('sub_fields.0.children.0.icon', $this->errors($nested(['icon' => 'instagram', 'icon_path' => 'M0 0Z'])));
+        $this->assertArrayHasKey('sub_fields.0.children.0.icon_path', $this->errors($nested(['icon' => 'mdi:lightbulb-outline'])));
+        $this->assertArrayHasKey('sub_fields.0.children.0.icon_path', $this->errors($nested(['icon' => 'mdi:lightbulb-outline', 'icon_path' => '<script>'])));
     }
 
     public function test_only_the_strategy_group_supports_styling(): void

@@ -18,7 +18,14 @@ const props = defineProps({
     configs: {
         required: true,
         type: Object,
-    }
+    },
+    /**
+     * The address the Support buttons fall back to while the field is empty.
+     */
+    supportEmailDefault: {
+        required: true,
+        type: String,
+    },
 });
 
 const {t: $t} = useI18n()
@@ -82,6 +89,22 @@ const save = () => {
 
                         <template #footer>
                             <Error :message="form.errors['openai.request_timeout']"/>
+                        </template>
+                    </HorizontalGroup>
+
+                    <HorizontalGroup class="form-field mt-lg">
+                        <template #title>
+                            <label for="support_email">{{ $t('genie.support_email') }}</label>
+                        </template>
+
+                        <Input v-model="form.support.email"
+                               :error="form.errors['support.email'] !== undefined"
+                               id="support_email"
+                               type="email"
+                               :placeholder="supportEmailDefault"/>
+
+                        <template #footer>
+                            <Error :message="form.errors['support.email']"/>
                         </template>
                     </HorizontalGroup>
 

@@ -38,6 +38,7 @@ class VersionFieldSubField extends Model
         'required',
         'enum_values',
         'icon',
+        'icon_path',
         'class',
         'block',
         'editable',
@@ -80,22 +81,22 @@ class VersionFieldSubField extends Model
     /**
      * Whether a sub-field of this shape may be edited before the strategy is approved.
      *
-     * A value the user can retype is editable; a structure is not. Objects and arrays of
-     * objects are shapes rather than values, and an enum is a choice the model made from a
-     * fixed list, so freehand editing would put the strategy outside its own schema.
+     * A value the user can change is editable; a structure is not. Objects and arrays of
+     * objects are shapes rather than values. A value with a fixed list of options is editable
+     * too: the strategy pages only let it be chosen from that list, never typed, and the save
+     * refuses anything outside it (`App\Rules\StrategyOptionValues`).
      */
-    public static function allowsEditing(SubFieldType $type, bool $hasChildren, bool $hasEnumValues): bool
+    public static function allowsEditing(SubFieldType $type, bool $hasChildren): bool
     {
         return match ($type) {
             SubFieldType::OBJECT => false,
-            SubFieldType::ARRAY => ! $hasChildren && ! $hasEnumValues,
-            SubFieldType::STRING => ! $hasEnumValues,
-            SubFieldType::BOOLEAN => true,
+            SubFieldType::ARRAY => ! $hasChildren,
+            SubFieldType::STRING, SubFieldType::BOOLEAN => true,
         };
     }
 
     /**
-     * Whether this sub-field may be edited, judged from its own children and enum values.
+     * Whether this sub-field may be edited, judged from its own children.
      */
     public function supportsEditing(): bool
     {
@@ -103,7 +104,17 @@ class VersionFieldSubField extends Model
             ? $this->children->isNotEmpty()
             : $this->children()->exists();
 
-        return self::allowsEditing($this->type, $hasChildren, filled($this->enum_values));
+        return self::allowsEditing($this->type, $hasChildren);
+    }
+
+    /**
+     * Whether the sub-field has a list of options in any locale.
+     */
+    public function hasOptions(): bool
+    {
+        return collect($this->getTranslations('enum_values'))
+            ->flatten()
+            ->contains(fn (mixed $value) => filled($value));
     }
 
     public function field(): BelongsTo

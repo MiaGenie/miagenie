@@ -11,10 +11,8 @@ import Panel from "@/Components/Surface/Panel.vue";
 import Flex from "@/Components/Layout/Flex.vue";
 import ArrowLeft from "@/Icons/ArrowLeft.vue";
 import ChevronRight from "@/Icons/ChevronRight.vue";
-import Sparkles from "@/Icons/Sparkles.vue";
 import Check from "@/Icons/Check.vue";
 import X from "@/Icons/X.vue";
-import Strategies from "@/Icons/Genie/Strategies.vue";
 
 const props = defineProps({
     mode: {
@@ -134,7 +132,6 @@ const firstGap = questions.findIndex((field) => !isAnswered(field));
 
 const index = ref(firstGap === -1 ? 0 : firstGap);
 const direction = ref(1);
-const finished = ref(false);
 
 /**
  * A draft save runs on the way between questions, so the spinner has to say which button was
@@ -292,9 +289,7 @@ const submit = () => {
         return;
     }
 
-    save(false, () => {
-        finished.value = true;
-    });
+    save(false, backToStrategy);
 };
 
 const lastQuestion = questions[questions.length - 1];
@@ -331,9 +326,9 @@ const close = () => {
 };
 
 /**
- * The briefing exists to feed the strategy, so the wizard leaves for it rather than the config
- * page. The overview resolves the stage the workspace is at and redirects on to the presentation
- * once the strategy is there.
+ * The briefing exists to feed the strategy, so the wizard leaves for it, on Finish as on Close,
+ * rather than for the config page. The overview resolves the stage the workspace is at and
+ * redirects on to the presentation once the strategy is there.
  */
 const backToStrategy = () => {
     router.get(route('genie.strategies.overview', {workspace: workspaceCtx.id}));
@@ -342,98 +337,72 @@ const backToStrategy = () => {
 <template>
     <div class="mx-auto w-full max-w-3xl row-py">
 
-        <Panel v-if="finished" class="mx-auto">
-            <div class="flex flex-col items-center py-lg text-center">
-                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-primary-500 text-primary-context">
-                    <Sparkles class="!h-8 !w-8"/>
-                </span>
+        <form method="post" @submit.prevent="next">
 
-                <h2 class="mt-lg font-title text-2xl font-bold text-black">
-                    {{ $t('genie.briefing_created') }}
-                </h2>
+            <div class="sticky top-0 z-10 bg-white/90 px-md py-sm backdrop-blur">
+                <p class="text-end text-xs text-gray-400">{{ index + 1 }} / {{ total }}</p>
 
-                <p class="mt-xs text-sm text-gray-500">{{ $t('genie.briefings_desc') }}</p>
-
-                <PrimaryButton class="mt-lg" @click="backToStrategy">
-                    <template #icon>
-                        <Strategies/>
-                    </template>
-                    {{ $t('genie.create_strategy') }}
-                </PrimaryButton>
-            </div>
-
-        </Panel>
-
-        <template v-else>
-
-            <form method="post" @submit.prevent="next">
-
-                <div class="sticky top-0 z-10 bg-white/90 px-md py-sm backdrop-blur">
-                    <p class="text-end text-xs text-gray-400">{{ index + 1 }} / {{ total }}</p>
-
-                    <div class="mt-xs h-1.5 w-full overflow-hidden rounded-full bg-stone-500">
-                        <div class="h-full rounded-full bg-primary-500 transition-[width] duration-300 ease-out"
-                             :style="{width: `${progress}%`}"></div>
-                    </div>
-
-                    <div class="mt-sm grid grid-cols-3 items-center gap-xs">
-                        <div class="col-start-1 flex justify-start">
-                            <SecondaryButton v-if="index > 0" type="button" :disabled="form.processing" @click="previous">
-                                <template #icon>
-                                    <ArrowLeft/>
-                                </template>
-                                {{ $t('genie.back') }}
-                            </SecondaryButton>
-                        </div>
-
-                        <Flex class="col-start-2 items-center justify-center" :responsive="false">
-                            <SecondaryButton type="button" :disabled="form.processing" @click="close">
-                                <template #icon>
-                                    <X/>
-                                </template>
-                                {{ $t('general.close') }}
-                            </SecondaryButton>
-
-                            <PrimaryButton type="button"
-                                           :isLoading="finishing"
-                                           v-if="isComplete || isLast"
-                                           :disabled="!isComplete || form.processing"
-                                           @click="submit">
-                                {{ $t('genie.finish') }}
-                                <template #icon>
-                                    <Check/>
-                                </template>
-                            </PrimaryButton>
-                        </Flex>
-
-                        <div class="col-start-3 flex justify-end">
-                            <PrimaryButton v-if="!isLast" type="submit"
-                                           :isLoading="form.processing && !finishing"
-                                           :disabled="form.processing">
-                                {{ $t('general.next') }}
-                                <template #icon>
-                                    <ChevronRight/>
-                                </template>
-                            </PrimaryButton>
-                        </div>
-                    </div>
+                <div class="mt-xs h-1.5 w-full overflow-hidden rounded-full bg-stone-500">
+                    <div class="h-full rounded-full bg-primary-500 transition-[width] duration-300 ease-out"
+                         :style="{width: `${progress}%`}"></div>
                 </div>
 
-                <Panel class="mx-auto mt-lg" @focusout="isLast && saveLastQuestion.flush()">
+                <div class="mt-sm grid grid-cols-3 items-center gap-xs">
+                    <div class="col-start-1 flex justify-start">
+                        <SecondaryButton v-if="index > 0" type="button" :disabled="form.processing" @click="previous">
+                            <template #icon>
+                                <ArrowLeft/>
+                            </template>
+                            {{ $t('genie.back') }}
+                        </SecondaryButton>
+                    </div>
 
-                    <Transition :name="direction === 1 ? 'wizard-next' : 'wizard-back'" mode="out-in">
-                        <WizardField :key="question.code_name" :field="question"/>
-                    </Transition>
+                    <Flex class="col-start-2 items-center justify-center" :responsive="false">
+                        <SecondaryButton type="button" :disabled="form.processing" @click="close">
+                            <template #icon>
+                                <X/>
+                            </template>
+                            {{ $t('general.close') }}
+                        </SecondaryButton>
 
-                    <p v-if="!question.genie_required" class="mt-sm text-center text-xs text-gray-400">
-                        {{ $t('general.optional') }}
-                    </p>
+                        <PrimaryButton type="button"
+                                       :isLoading="finishing"
+                                       v-if="isComplete || isLast"
+                                       :disabled="!isComplete || form.processing"
+                                       @click="submit">
+                            {{ $t('genie.finish') }}
+                            <template #icon>
+                                <Check/>
+                            </template>
+                        </PrimaryButton>
+                    </Flex>
 
-                </Panel>
+                    <div class="col-start-3 flex justify-end">
+                        <PrimaryButton v-if="!isLast" type="submit"
+                                       :isLoading="form.processing && !finishing"
+                                       :disabled="form.processing">
+                            {{ $t('general.next') }}
+                            <template #icon>
+                                <ChevronRight/>
+                            </template>
+                        </PrimaryButton>
+                    </div>
+                </div>
+            </div>
 
-            </form>
+            <Panel class="mx-auto mt-lg" @focusout="isLast && saveLastQuestion.flush()">
 
-        </template>
+                <Transition :name="direction === 1 ? 'wizard-next' : 'wizard-back'" mode="out-in">
+                    <WizardField :key="question.code_name" :field="question"/>
+                </Transition>
+
+                <p v-if="!question.genie_required" class="mt-sm text-center text-xs text-gray-400">
+                    {{ $t('general.optional') }}
+                </p>
+
+            </Panel>
+
+        </form>
     </div>
 </template>
 <style scoped>

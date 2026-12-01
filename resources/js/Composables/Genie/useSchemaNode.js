@@ -60,16 +60,103 @@ export const isHex = (value) => typeof value === "string" && HEX.test(value.trim
 
 const childTypes = (schema) => Object.values(schema?.properties ?? {}).map(typeOf);
 
+const itemsAreObjects = (schema) => typeOf(schema?.items) === "object";
+
+/**
+ * The options a value is chosen from: a string's own, or the items' of a list of strings.
+ */
+export const enumOf = (schema) => {
+    const options = typeOf(schema) === "array" ? schema?.items?.enum : schema?.enum;
+
+    return (options ?? []).filter((option) => option !== null);
+};
+
+/**
+ * The tones a block hands its children or items in turn when its node asks for `strategy-tone-multi`
+ * (and a quadrant grid always): the SWOT colours first. Full class names, so Tailwind keeps them.
+ */
+export const TONES = [
+    "strategy-tone-green",
+    "strategy-tone-red",
+    "strategy-tone-blue",
+    "strategy-tone-orange",
+    "strategy-tone-lilac",
+    "strategy-tone-pink",
+];
+
+export const toneAt = (index) => TONES[index % TONES.length];
+
+const tokensOf = (meta) => String(meta?.class ?? "").split(/\s+/).filter(Boolean);
+
+/**
+ * The node's own tone token, if it picked one.
+ */
+export const toneOf = (meta) => tokensOf(meta).find((token) => token.startsWith("strategy-tone-")) ?? "";
+
+export const isMulti = (meta) => toneOf(meta) === "strategy-tone-multi";
+
+/**
+ * The tone of one child or item: its own when it picked one, otherwise the next of the rotation when
+ * the block rotates, otherwise none (it keeps the accent around it).
+ */
+export const rotatedTone = (ownMeta, index, rotate) => {
+    if (toneOf(ownMeta)) {
+        return "";
+    }
+
+    return rotate ? toneAt(index) : "";
+};
+
+/**
+ * The first text property of an object item, which stands in as its heading.
+ */
+export const headingKeyOf = (itemsSchema) => {
+    return Object.keys(itemsSchema?.properties ?? {})
+        .find((key) => typeOf(itemsSchema.properties[key]) === "string");
+};
+
+/**
+ * The first text property with a fixed list of values, other than the heading: drawn as a badge.
+ */
+export const badgeKeyOf = (itemsSchema, except = null) => {
+    return Object.keys(itemsSchema?.properties ?? {})
+        .find((key) => key !== except
+            && typeOf(itemsSchema.properties[key]) === "string"
+            && (itemsSchema.properties[key].enum ?? []).length > 0);
+};
+
+/**
+ * A badge is coloured by the value's place in its list: the lists run from most to least urgent, so
+ * the first value is red, the second orange and the rest neutral.
+ */
+export const badgeTone = (schema, value) => {
+    const position = (schema?.enum ?? []).indexOf(value);
+
+    if (position === 0) {
+        return "strategy-tone-red";
+    }
+
+    return position === 1 ? "strategy-tone-orange" : "strategy-tone-neutral";
+};
+
+export const initialOf = (value) => String(value ?? "").trim().charAt(0).toUpperCase();
+
 /**
  * The layout a node is drawn with when its sub-field names none: the schema's shape decides.
  *
- * An object whose children are all booleans is a multiple choice — the shape a CHECKBOX field
- * compiles to now that its options live in the sub-field tree — and one whose children are all
- * objects reads best as a grid of cards rather than a stack.
+ * A value with a list of options is chosen from them. An object whose children are all booleans is
+ * a multiple choice — the shape a CHECKBOX field compiles to now that its options live in the
+ * sub-field tree — and one whose children are all objects reads best as a grid of cards rather
+ * than a stack.
  */
 export const inferBlock = (schema) => {
     const type = typeOf(schema);
     const children = childTypes(schema);
+
+    // A value with options is chosen from them, all of them in view.
+    if (enumOf(schema).length && (type === "string" || (type === "array" && !itemsAreObjects(schema)))) {
+        return "options";
+    }
 
     if (type === "object") {
         if (children.length > 0 && children.every((child) => child === "boolean")) {
@@ -110,13 +197,31 @@ export const fits = (block, schema) => {
         case "choices":
             return type === "object" && children.length > 0 && children.every((child) => child === "boolean");
         case "bullets":
-            return type === "array" && typeOf(schema?.items) !== "object";
+            return type === "array" && !itemsAreObjects(schema);
         case "numbered_cards":
-            return type === "array" && typeOf(schema?.items) === "object";
+            return type === "array" && itemsAreObjects(schema);
         case "checkbox":
             return type === "boolean";
         case "text":
+        case "hero":
             return !["object", "array", "boolean"].includes(type);
+        case "quadrants":
+        case "columns":
+        case "collapsible":
+            return type === "object";
+        case "chips":
+        case "tiles":
+        case "highlights":
+            return type === "array" && !itemsAreObjects(schema);
+        case "swatches":
+        case "accordion":
+        case "timeline":
+        case "tabs":
+            return type === "array" && itemsAreObjects(schema);
+        case "options":
+        case "select":
+            return enumOf(schema).length > 0
+                && (type === "string" || (type === "array" && !itemsAreObjects(schema)));
         default:
             return false;
     }
@@ -139,11 +244,49 @@ const useSchemaNode = (props) => {
 
     const itemMeta = (key) => props.meta?.items?.properties?.[key] ?? null;
 
+    /**
+     * Whether a value of an object item may not be changed: it follows its own sub-field's
+     * `editable` flag on the strategy page, while the step review (`structureOnly`) leaves every
+     * value editable.
+     */
+    const isItemValueLocked = (key) => props.readOnly || (!props.structureOnly && itemMeta(key)?.editable === false);
+
     return {
         locked,
         structureLocked,
         childMeta,
         itemMeta,
+        isItemValueLocked,
+    };
+};
+
+/**
+ * The list a block of items draws, and the edits it sends up: every change emits the whole new list.
+ */
+export const useListItems = (props, emit) => {
+    const list = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []));
+
+    const updateItem = (index, value) => {
+        const next = [...list.value];
+
+        next[index] = value;
+
+        emit("update:modelValue", next);
+    };
+
+    const removeItem = (index) => {
+        emit("update:modelValue", list.value.filter((item, entry) => entry !== index));
+    };
+
+    const addItem = (blank) => {
+        emit("update:modelValue", [...list.value, blank]);
+    };
+
+    return {
+        list,
+        updateItem,
+        removeItem,
+        addItem,
     };
 };
 

@@ -21,6 +21,7 @@ use App\Models\Rule;
 use App\Models\Strategy;
 use App\Models\VersionField;
 use App\Models\WorkspaceVersion;
+use App\Rules\StrategyOptionValues;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -287,7 +288,14 @@ class StrategyPresentationController extends Controller
 
         abort_unless($run->workspace_id === WorkspaceManager::current()->id, 403);
 
-        $request->validate(['content' => ['required', 'array']]);
+        $request->validate(['content' => [
+            'required',
+            'array',
+            new StrategyOptionValues(
+                $run->strategy ? $this->getStrategySchemas($run->strategy) : [],
+                $run->strategy?->content ?? [],
+            ),
+        ]]);
 
         $codeNames = $runStep->step->output ?? [];
         $reviewed = array_intersect_key($request->input('content'), array_flip($codeNames));
@@ -316,7 +324,9 @@ class StrategyPresentationController extends Controller
     }
 
     /**
-     * The fields a step writes, scoped to the run's own version.
+     * The fields a step writes, scoped to the run's own version and listed in the version's field
+     * order, as the presentation lists them. The step's `output` order is no guide: it is only the
+     * order the checkboxes were ticked in the admin.
      *
      * `code_name` is only unique within a version — `big_idea` exists in four of them — so the
      * old page's unscoped lookup resolved to whichever version came first and rendered the wrong
@@ -333,15 +343,11 @@ class StrategyPresentationController extends Controller
         $fields = VersionField::where('version_id', $run->rule?->version_id)
             ->where('group_type', VersionGroupType::STRATEGIES)
             ->whereIn('code_name', $codeNames)
-            ->get()
-            ->keyBy('code_name');
+            ->oldest('position')
+            ->oldest('id')
+            ->get();
 
-        return $this->localizedFields(
-            collect($codeNames)
-                ->map(fn (string $codeName) => $fields->get($codeName))
-                ->filter()
-                ->values()
-        );
+        return $this->localizedFields($fields);
     }
 
     /**

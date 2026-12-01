@@ -22,19 +22,52 @@ enum StrategyBlock: string
     case NUMBERED_CARDS = 'numbered_cards';
     case CHECKBOX = 'checkbox';
     case TEXT = 'text';
+    case HERO = 'hero';
+    case CHIPS = 'chips';
+    case TILES = 'tiles';
+    case HIGHLIGHTS = 'highlights';
+    case SWATCHES = 'swatches';
+    case QUADRANTS = 'quadrants';
+    case COLUMNS = 'columns';
+    case COLLAPSIBLE = 'collapsible';
+    case ACCORDION = 'accordion';
+    case TIMELINE = 'timeline';
+    case TABS = 'tabs';
+    case OPTIONS = 'options';
+    case SELECT = 'select';
 
     public function title(): string
     {
         return __('genie.strategy_block_'.$this->value);
     }
 
-    public function type(): SubFieldType
+    /**
+     * The sub-field types the block can draw. Only a choice from a list of options takes two: a
+     * single value (a string) or several (an array of strings) are picked the same way.
+     *
+     * @return array<int, SubFieldType>
+     */
+    public function types(): array
     {
         return match ($this) {
-            self::STACK, self::CARDS, self::CHOICES => SubFieldType::OBJECT,
-            self::BULLETS, self::NUMBERED_CARDS => SubFieldType::ARRAY,
-            self::CHECKBOX => SubFieldType::BOOLEAN,
-            self::TEXT => SubFieldType::STRING,
+            self::STACK,
+            self::CARDS,
+            self::CHOICES,
+            self::QUADRANTS,
+            self::COLUMNS,
+            self::COLLAPSIBLE => [SubFieldType::OBJECT],
+            self::BULLETS,
+            self::NUMBERED_CARDS,
+            self::CHIPS,
+            self::TILES,
+            self::HIGHLIGHTS,
+            self::SWATCHES,
+            self::ACCORDION,
+            self::TIMELINE,
+            self::TABS => [SubFieldType::ARRAY],
+            self::CHECKBOX => [SubFieldType::BOOLEAN],
+            self::TEXT, self::HERO => [SubFieldType::STRING],
+            self::OPTIONS, self::SELECT => [SubFieldType::STRING, SubFieldType::ARRAY],
         };
     }
 
@@ -47,9 +80,26 @@ enum StrategyBlock: string
     public function requiresChildren(): ?bool
     {
         return match ($this) {
-            self::CHOICES, self::NUMBERED_CARDS => true,
-            self::BULLETS => false,
-            self::STACK, self::CARDS, self::CHECKBOX, self::TEXT => null,
+            self::CHOICES,
+            self::NUMBERED_CARDS,
+            self::SWATCHES,
+            self::ACCORDION,
+            self::TIMELINE,
+            self::TABS => true,
+            self::BULLETS,
+            self::CHIPS,
+            self::TILES,
+            self::HIGHLIGHTS,
+            self::OPTIONS,
+            self::SELECT => false,
+            self::STACK,
+            self::CARDS,
+            self::QUADRANTS,
+            self::COLUMNS,
+            self::COLLAPSIBLE,
+            self::CHECKBOX,
+            self::TEXT,
+            self::HERO => null,
         };
     }
 
@@ -62,13 +112,26 @@ enum StrategyBlock: string
     }
 
     /**
-     * Whether the block can draw a sub-field of this type whose direct children are of these types.
+     * Whether the sub-field must have a list of options (`enum_values`) for the block to choose from.
+     */
+    public function requiresEnum(): bool
+    {
+        return $this === self::OPTIONS || $this === self::SELECT;
+    }
+
+    /**
+     * Whether the block can draw a sub-field of this type whose direct children are of these types,
+     * with or without a list of options.
      *
      * @param  array<int, SubFieldType>  $childTypes
      */
-    public function fits(SubFieldType $type, array $childTypes): bool
+    public function fits(SubFieldType $type, array $childTypes, bool $hasEnum = false): bool
     {
-        if ($type !== $this->type()) {
+        if (! in_array($type, $this->types(), true)) {
+            return false;
+        }
+
+        if ($this->requiresEnum() && ! $hasEnum) {
             return false;
         }
 
@@ -92,16 +155,17 @@ enum StrategyBlock: string
      *
      * @param  array<int, SubFieldType>  $childTypes
      */
-    public static function resolve(?string $block, SubFieldType $type, array $childTypes): ?self
+    public static function resolve(?string $block, SubFieldType $type, array $childTypes, bool $hasEnum = false): ?self
     {
         $case = self::tryFrom((string) $block);
 
-        return $case?->fits($type, $childTypes) ? $case : null;
+        return $case?->fits($type, $childTypes, $hasEnum) ? $case : null;
     }
 
     /**
      * The fitting block of a sub-field row, shaped as the admin form posts it and an export holds
-     * it: `type` and `block` as plain values and the `children` rows beneath.
+     * it: `type` and `block` as plain values, `enum_values` as a list (the form) or as lists per
+     * locale (an export), and the `children` rows beneath.
      *
      * @param  array<string, mixed>  $row
      */
@@ -123,13 +187,25 @@ enum StrategyBlock: string
             }
         }
 
-        return self::resolve($row['block'] ?? null, $type, $childTypes);
+        return self::resolve($row['block'] ?? null, $type, $childTypes, self::rowHasEnum($row));
+    }
+
+    /**
+     * Whether a row holds any option, in either shape `forRow()` reads.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    protected static function rowHasEnum(array $row): bool
+    {
+        return collect((array) ($row['enum_values'] ?? []))
+            ->flatten()
+            ->contains(fn (mixed $value) => filled($value));
     }
 
     /**
      * The blocks with what they fit, for the admin form to offer only the ones a sub-field can take.
      *
-     * @return Collection<int, array{name: string, value: string, title: string, type: int, requiresChildren: bool|null, requiresBooleanChildren: bool}>
+     * @return Collection<int, array{name: string, value: string, title: string, types: array<int, int>, requiresChildren: bool|null, requiresBooleanChildren: bool, requiresEnum: bool}>
      */
     public static function forEditor(): Collection
     {
@@ -138,9 +214,10 @@ enum StrategyBlock: string
                 'name' => $block->name,
                 'value' => $block->value,
                 'title' => $block->title(),
-                'type' => $block->type()->value,
+                'types' => array_map(fn (SubFieldType $type) => $type->value, $block->types()),
                 'requiresChildren' => $block->requiresChildren(),
                 'requiresBooleanChildren' => $block->requiresBooleanChildren(),
+                'requiresEnum' => $block->requiresEnum(),
             ]);
     }
 }
