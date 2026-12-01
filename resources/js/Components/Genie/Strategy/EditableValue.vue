@@ -32,6 +32,14 @@ const props = defineProps({
         type: String,
         default: "pills",
     },
+    /**
+     * Drawn inside something small, such as a chip: no padding around the text and no offset to
+     * line it up with the paragraphs around it.
+     */
+    inline: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -161,6 +169,11 @@ const onKeydown = (event) => {
     resize: none;
     overflow: hidden;
 }
+
+/* Matches the paragraph when inline (no padding), so the text does not move when editing starts. */
+.editable-input-inline {
+    padding: 0;
+}
 </style>
 <template>
     <div>
@@ -177,10 +190,11 @@ const onKeydown = (event) => {
             The paragraph always holds the cell open and the textarea lies over it, so the editor is
             exactly the size of the text and nothing around it moves.
         -->
-        <div v-else class="-mx-1 -mt-1 mb-1 grid grid-cols-1">
+        <div v-else :class="['grid grid-cols-1', inline ? '' : '-mx-1 -mt-1 mb-1']">
             <p
                 :class="[
-                    'editable-layer mb-0 rounded-lg px-1 py-1',
+                    'editable-layer mb-0 rounded-lg',
+                    inline ? '' : 'px-1 py-1',
                     editing ? 'invisible' : 'transition-colors',
                     editing || readOnly ? '' : 'cursor-text ring-1 ring-inset ring-transparent hover:bg-(--strategy-editable-hover) hover:ring-(--strategy-editable-ring)',
                 ]"
@@ -197,7 +211,10 @@ const onKeydown = (event) => {
                 rows="1"
                 :value="draft"
                 :placeholder="placeholder || '—'"
-                class="editable-layer editable-input rounded-lg bg-primary-50 outline-none placeholder:text-xs placeholder:italic placeholder:text-gray-400 focus:ring-2 focus:ring-primary-200"
+                :class="[
+                    'editable-layer editable-input rounded-lg bg-primary-50 outline-none placeholder:text-xs placeholder:italic placeholder:text-gray-400 focus:ring-2 focus:ring-primary-200',
+                    inline ? 'editable-input-inline' : '',
+                ]"
                 @input="type"
                 @blur="save"
                 @keydown="onKeydown"

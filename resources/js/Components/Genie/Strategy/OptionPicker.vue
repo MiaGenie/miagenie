@@ -127,11 +127,11 @@ const remove = (option) => emit('update:modelValue', chosen.value.filter((value)
             <template #trigger>
                 <button
                     type="button"
-                    class="-mx-1 inline-flex max-w-full items-center gap-1 rounded-lg px-1 text-left ring-1 ring-transparent transition-colors ring-inset hover:bg-(--strategy-editable-hover) hover:ring-(--strategy-editable-ring)"
+                    class="inline-flex items-center gap-1 rounded-lg px-1 text-left [text-transform:inherit] ring-1 ring-transparent transition-colors ring-inset hover:bg-(--strategy-editable-hover) hover:ring-(--strategy-editable-ring)"
                 >
-                    <span v-if="single" class="min-w-0 break-words">{{ single }}</span>
+                    <span v-if="single" class="break-words">{{ single }}</span>
                     <span v-else class="text-xs italic text-gray-400">—</span>
-                    <ChevronDown class="!h-3.5 !w-3.5 shrink-0 opacity-60"/>
+                    <ChevronDown class="!h-[1.1em] !w-[1.1em] shrink-0 opacity-60"/>
                 </button>
             </template>
 

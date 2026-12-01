@@ -50,7 +50,7 @@ const status = computed(() => {
     return status.toLowerCase()
 });
 
-const readOnly = computed(() => status.value === 'APPROVED');
+const readOnly = computed(() => status.value === 'approved');
 
 /**
  * Only the fields the run actually wrote are worth a card; a version can carry fields an older

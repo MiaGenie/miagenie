@@ -38,6 +38,7 @@ const rotates = computed(() => isMulti(props.meta));
                 :model-value="item"
                 :multiline="false"
                 :read-only="locked || itemOptions.length > 0"
+                inline
                 class="min-w-0"
                 @update:model-value="updateItem(index, $event)"
             />
