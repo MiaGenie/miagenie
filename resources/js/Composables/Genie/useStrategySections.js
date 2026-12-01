@@ -99,3 +99,9 @@ export const entryFields = (entry) => {
  * The field an entry is named and anchored by.
  */
 export const entryField = (entry) => (entry.kind === "section" ? entry.section.lead : entry.heading);
+
+/**
+ * Whether the presentation draws a field's title: its "Show Title" switch (`display_title`), on
+ * unless set off. The step review always shows titles.
+ */
+export const showsTitle = (field) => field?.display_title == null || Boolean(Number(field.display_title));

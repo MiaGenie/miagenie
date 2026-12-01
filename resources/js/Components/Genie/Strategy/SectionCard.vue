@@ -1,5 +1,5 @@
 <script setup>
-import {computed} from "vue";
+import {computed, provide} from "vue";
 import MdiIcon from "@/Components/DataDisplay/Genie/MdiIcon.vue";
 
 const props = defineProps({
@@ -38,6 +38,13 @@ const props = defineProps({
     number: {
         type: String,
         default: '',
+    },
+    /**
+     * Off when the field's "Show Title" is off: the card is drawn without its header.
+     */
+    showTitle: {
+        type: Boolean,
+        default: true,
     },
     edited: {
         type: Boolean,
@@ -78,6 +85,12 @@ const tone = computed(() => token('strategy-tone-'));
 
 const headerTone = computed(() => tone.value ? '' : accents[props.accent % accents.length]);
 
+/**
+ * The card's colour, for what is drawn inside it to follow (the icons of merged fields and groups):
+ * the field's own tone, or the header's rotating accent.
+ */
+provide('sectionTone', computed(() => tone.value || headerTone.value));
+
 const emphasis = computed(() => token('strategy-emphasis-'));
 
 const animation = computed(() => token('strategy-animate-'));
@@ -97,6 +110,7 @@ const shownNumber = computed(() => props.number || String(props.index + 1).padSt
         ]"
     >
         <header
+            v-if="showTitle"
             :class="[
                 'flex items-center justify-between gap-sm px-lg',
                 headerTone,

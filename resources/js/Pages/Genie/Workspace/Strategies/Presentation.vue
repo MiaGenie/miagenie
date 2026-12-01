@@ -7,7 +7,7 @@ import useNotifications from "@/Composables/useNotifications";
 import SectionCard from "@/Components/Genie/Strategy/SectionCard.vue";
 import SectionContent from "@/Components/Genie/Strategy/SectionContent.vue";
 import SectionGroup from "@/Components/Genie/Strategy/SectionGroup.vue";
-import {entryField, entryFields, groupEntries, sectionVariant} from "@/Composables/Genie/useStrategySections.js";
+import {entryField, entryFields, groupEntries, sectionVariant, showsTitle} from "@/Composables/Genie/useStrategySections.js";
 import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
 import SecondaryButton from "@/Components/Button/SecondaryButton.vue";
 import Save from "@/Icons/Genie/Save.vue";
@@ -204,6 +204,7 @@ const approve = () => {
                             :edited="isEntryEdited(entry)"
                             :variant="sectionVariant(entry.section.lead)"
                             :styles="entry.section.lead.class ?? ''"
+                            :show-title="showsTitle(entry.section.lead)"
                         >
                             <template #badge>{{ $t('general.edit') }}</template>
 
@@ -213,6 +214,7 @@ const approve = () => {
                                 :meta="meta"
                                 :content="content"
                                 :read-only="readOnly"
+                                presentation
                                 @update="update"
                             />
                         </SectionCard>

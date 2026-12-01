@@ -1,7 +1,7 @@
 <script setup>
 import {computed, ref, useId} from "vue";
-import {toneOf} from "@/Composables/Genie/useSchemaNode.js";
-import {fieldsOf} from "@/Composables/Genie/useStrategySections.js";
+import {initialOf, toneOf} from "@/Composables/Genie/useSchemaNode.js";
+import {fieldsOf, showsTitle} from "@/Composables/Genie/useStrategySections.js";
 import SectionCard from "@/Components/Genie/Strategy/SectionCard.vue";
 import SectionContent from "@/Components/Genie/Strategy/SectionContent.vue";
 import FoldPanel from "@/Components/Genie/Strategy/Blocks/Parts/FoldPanel.vue";
@@ -13,6 +13,11 @@ import ChevronRight from "@/Icons/ChevronRight.vue";
  * A visual field (a heading) with the sections grouped under it, laid out as its block says
  * (StrategyGroupLayout): stacked cards under a heading band, or one card holding tabs, an accordion
  * or a grid of tiles that each open their section in a modal.
+ *
+ * A grouped field whose "Show Title" is off shows only its icon (or, on a tab or tile without one,
+ * its initial) beside its tab, panel or tile, keeping its name for screen readers; its title then
+ * heads its content instead (the tab's panel, the panel's body, the tile's modal). Stacked, it
+ * keeps its card header as any card.
  */
 const props = defineProps({
     heading: {
@@ -72,6 +77,12 @@ const number = computed(() => String(props.index + 1).padStart(2, '0'));
  */
 const headingTone = computed(() => toneOf({class: props.heading.class}) || accents[props.index % accents.length]);
 
+/**
+ * A grouped field's colour: its own tone when it picks one (its CSS Class), otherwise the group's.
+ * Its icon, tab, tile and markers follow it.
+ */
+const sectionTone = (section) => toneOf({class: section.lead.class}) || headingTone.value;
+
 const isSectionEdited = (section) => fieldsOf(section).some((field) => props.isEdited(field.code_name));
 
 const isAnyEdited = computed(() => props.sections.some(isSectionEdited));
@@ -114,6 +125,7 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
     <!-- Stacked: a heading band, then each section as its own card. -->
     <div v-if="layout === 'stack'" class="flex flex-col gap-lg">
         <div
+            v-if="showsTitle(heading)"
             :id="`section-${heading.code_name}`"
             :class="['scroll-mt-24 overflow-hidden rounded-2xl', headingTone, heading.class]"
         >
@@ -151,6 +163,7 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                 :meta="meta"
                 :content="content"
                 :read-only="readOnly"
+                presentation
                 @update="update"
             />
         </SectionCard>
@@ -167,6 +180,7 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
         :accent="index"
         :edited="isAnyEdited"
         :styles="heading.class ?? ''"
+        :show-title="showsTitle(heading)"
     >
         <template #badge>{{ $t('general.edit') }}</template>
 
@@ -185,6 +199,8 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                     :tabindex="position === selected ? 0 : -1"
                     :class="[
                         'flex flex-[1_1_10rem] items-center gap-xs rounded-xl border px-md py-sm text-left transition-colors',
+                        showsTitle(section.lead) ? '' : 'justify-center',
+                        sectionTone(section),
                         position === selected
                             ? 'border-(--strategy-accent) bg-(--strategy-accent-soft)'
                             : 'border-stone-600 bg-white hover:border-primary-200',
@@ -192,7 +208,9 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                     @click="selected = position"
                 >
                     <MdiIcon v-if="section.lead.icon_path" :path="section.lead.icon_path" class="h-5! w-5! shrink-0 text-(--strategy-accent)"/>
-                    <span class="min-w-0 flex-1 text-sm font-semibold text-black">{{ section.lead.name }}</span>
+                    <span v-else-if="!showsTitle(section.lead)" class="text-sm font-bold text-(--strategy-accent)">{{ initialOf(section.lead.name) }}</span>
+                    <span v-if="showsTitle(section.lead)" class="min-w-0 flex-1 text-sm font-semibold text-black">{{ section.lead.name }}</span>
+                    <span v-else class="sr-only">{{ section.lead.name }}</span>
                     <span v-if="isSectionEdited(section)" class="h-1.5 w-1.5 shrink-0 rounded-full bg-(--strategy-accent)"></span>
                 </button>
             </div>
@@ -204,6 +222,14 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                 :aria-labelledby="`section-${sections[selected].lead.code_name}`"
                 :class="['rounded-2xl border border-stone-600 p-md', sections[selected].lead.class]"
             >
+                <!-- A tab that shows only its icon names its field here. -->
+                <div v-if="!showsTitle(sections[selected].lead)" class="mb-md">
+                    <h3 class="font-title text-lg font-bold text-black">{{ sections[selected].lead.name }}</h3>
+                    <p v-if="sections[selected].lead.description" class="mt-0.5 mb-0 text-sm text-gray-500">
+                        {{ sections[selected].lead.description }}
+                    </p>
+                </div>
+
                 <SectionContent
                     :key="sections[selected].lead.code_name"
                     :section="sections[selected]"
@@ -211,6 +237,7 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                     :meta="meta"
                     :content="content"
                     :read-only="readOnly"
+                    presentation
                     @update="update"
                 />
             </div>
@@ -227,13 +254,20 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                 @toggle="toggle(position)"
             >
                 <template #header>
-                    <MdiIcon v-if="section.lead.icon_path" :path="section.lead.icon_path" class="h-5! w-5! shrink-0 text-(--strategy-accent)"/>
-                    <span v-else class="h-2 w-2 shrink-0 rounded-full bg-(--strategy-accent)"></span>
+                    <MdiIcon v-if="section.lead.icon_path" :path="section.lead.icon_path" :class="['h-5! w-5! shrink-0 text-(--strategy-accent)', sectionTone(section)]"/>
+                    <span v-else :class="['h-2 w-2 shrink-0 rounded-full bg-(--strategy-accent)', sectionTone(section)]"></span>
 
-                    <span class="min-w-0 text-sm font-semibold text-black">{{ section.lead.name }}</span>
+                    <span v-if="showsTitle(section.lead)" class="min-w-0 text-sm font-semibold text-black">{{ section.lead.name }}</span>
+                    <span v-else class="sr-only">{{ section.lead.name }}</span>
 
-                    <span v-if="isSectionEdited(section)" class="h-1.5 w-1.5 shrink-0 rounded-full bg-(--strategy-accent)"></span>
+                    <span v-if="isSectionEdited(section)" :class="['h-1.5 w-1.5 shrink-0 rounded-full bg-(--strategy-accent)', sectionTone(section)]"></span>
                 </template>
+
+                <!-- A panel that shows only its icon names its field here. -->
+                <div v-if="!showsTitle(section.lead)" class="mb-md">
+                    <h3 class="font-title text-lg font-bold text-black">{{ section.lead.name }}</h3>
+                    <p v-if="section.lead.description" class="mt-0.5 mb-0 text-sm text-gray-500">{{ section.lead.description }}</p>
+                </div>
 
                 <SectionContent
                     :section="section"
@@ -241,6 +275,7 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                     :meta="meta"
                     :content="content"
                     :read-only="readOnly"
+                    presentation
                     @update="update"
                 />
             </FoldPanel>
@@ -255,18 +290,20 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                 type="button"
                 :class="[
                     'group flex scroll-mt-24 items-start gap-sm rounded-xl border border-stone-600 bg-white p-md text-left transition-colors hover:border-(--strategy-accent)',
+                    sectionTone(section),
                     section.lead.class,
                 ]"
                 @click="shown = section.lead.code_name"
             >
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--strategy-accent-soft) text-(--strategy-accent)">
                     <MdiIcon v-if="section.lead.icon_path" :path="section.lead.icon_path" class="h-5! w-5!"/>
-                    <span v-else class="text-sm font-bold">{{ section.lead.name.trim().charAt(0).toUpperCase() }}</span>
+                    <span v-else class="text-sm font-bold">{{ initialOf(section.lead.name) }}</span>
                 </span>
 
                 <span class="min-w-0 flex-1">
                     <span class="flex items-center gap-xs">
-                        <span class="truncate text-sm font-semibold text-black">{{ section.lead.name }}</span>
+                        <span v-if="showsTitle(section.lead)" class="truncate text-sm font-semibold text-black">{{ section.lead.name }}</span>
+                        <span v-else class="sr-only">{{ section.lead.name }}</span>
                         <span v-if="isSectionEdited(section)" class="h-1.5 w-1.5 shrink-0 rounded-full bg-(--strategy-accent)"></span>
                     </span>
                     <span v-if="section.lead.description" class="mt-0.5 line-clamp-2 text-xs text-gray-500">
@@ -288,7 +325,7 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                         <MdiIcon
                             v-if="shownSection.lead.icon_path"
                             :path="shownSection.lead.icon_path"
-                            class="h-6! w-6! shrink-0 text-primary-500"
+                            :class="['h-6! w-6! shrink-0 text-(--strategy-accent)', sectionTone(shownSection)]"
                         />
                         <span class="truncate font-title font-bold text-black">{{ shownSection.lead.name }}</span>
                     </div>
@@ -306,6 +343,7 @@ const shownSection = computed(() => props.sections.find((section) => section.lea
                             :meta="meta"
                             :content="content"
                             :read-only="readOnly"
+                            presentation
                             @update="update"
                         />
                     </div>

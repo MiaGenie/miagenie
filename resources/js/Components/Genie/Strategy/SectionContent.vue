@@ -1,4 +1,5 @@
 <script setup>
+import {showsTitle} from "@/Composables/Genie/useStrategySections.js";
 import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
 import SectionMember from "@/Components/Genie/Strategy/SectionMember.vue";
 
@@ -34,6 +35,13 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    /**
+     * The presentation, where a merged field whose "Show Title" is off is drawn without its title.
+     */
+    presentation: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const emit = defineEmits(['update']);
@@ -57,6 +65,7 @@ const emit = defineEmits(['update']);
             :description="field.description ?? ''"
             :icon="field.icon_path ?? ''"
             :styles="field.class ?? ''"
+            :show-title="!presentation || showsTitle(field)"
         >
             <SchemaNode
                 :schema="schemas[field.code_name] ?? {}"
