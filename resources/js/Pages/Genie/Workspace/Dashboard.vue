@@ -1,201 +1,215 @@
 <script setup>
-import {computed, inject, onMounted, ref, watch} from "vue";
-import {Head, Link} from '@inertiajs/vue3';
+import {computed, inject} from "vue";
+import {Head} from '@inertiajs/vue3';
 import {useI18n} from "vue-i18n";
-import NProgress from 'nprogress'
-import {find} from "lodash";
-import useNotifications from "@/Composables/useNotifications";
-import PageHeader from '@/Components/DataDisplay/PageHeader.vue';
-import Account from "@/Components/Account/Account.vue"
-import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
-import Tabs from "@/Components/Navigation/Tabs.vue"
-import Tab from "@/Components/Navigation/Tab.vue"
-import TwitterReports from "@/Components/Report/TwitterReports.vue"
-import FacebookPageReports from "@/Components/Report/FacebookPageReports.vue"
-import FacebookGroupReports from "@/Components/Report/FacebookGroupReports.vue"
-import InstagramReports from "@/Components/Report/InstagramReports.vue"
-import ThreadsReports from "@/Components/Report/ThreadsReports.vue"
-import MastodonReports from "@/Components/Report/MastodonReports.vue"
-import PinterestReports from "@/Components/Report/PinterestReports.vue"
-import LinkedinReports from "@/Components/Report/LinkedinReports.vue"
-import LinkedinPageReports from "@/Components/Report/LinkedinPageReports.vue"
-import TikTokReports from "@/Components/Report/TikTokReports.vue"
-import YoutubeReports from "@/Components/Report/YoutubeReports.vue"
-import BlueskyReports from "@/Components/Report/BlueskyReports.vue"
-import useWorkspace from "@/Composables/useWorkspace.js";
-import DashboardButtons from "@/Components/Genie/Dashboard/DashboardButtons.vue";
-import DashboardPosts from "@/Components/Genie/Dashboard/DashboardPosts.vue";
-import TokenUsage from "@/Components/Genie/Usage/TokenUsage.vue";
-import Flex from "@/Components/Layout/Flex.vue";
+import DashboardHero from "@/Components/Genie/Dashboard/DashboardHero.vue";
+import DashboardStat from "@/Components/Genie/Dashboard/DashboardStat.vue";
+import DashboardShortcut from "@/Components/Genie/Dashboard/DashboardShortcut.vue";
+import DashboardPostList from "@/Components/Genie/Dashboard/DashboardPostList.vue";
+import Sparkles from "@/Icons/Sparkles.vue";
+import DocumentIcon from "@/Icons/Document.vue";
+import Lamp from "@/Icons/Genie/Lamp.vue";
+import ExclamationCircle from "@/Icons/ExclamationCircle.vue";
+import Clock from "@/Icons/Clock.vue";
+import Photo from "@/Icons/Photo.vue";
+import ChartBar from "@/Icons/ChartBar.vue";
+import Exclamation from "@/Icons/Exclamation.vue";
 
 const {t: $t} = useI18n()
 
 const props = defineProps({
-    accounts: {
+    greeting: {
+        type: Object,
         required: true,
+    },
+    stage: {
+        type: String,
+        required: true,
+    },
+    stats: {
+        type: Object,
+        required: true,
+    },
+    urgent_tasks: {
         type: Array,
-    },
-    posts_scheduled: {
-        type: Object,
         required: true,
     },
-    posts_pending_review : {
-        type: Object,
-        required: true,
-    },
-    token_usage: {
-        type: Object,
+    recent_posts: {
+        type: Array,
         required: true,
     },
 })
 
 const workspaceCtx = inject('workspaceCtx');
 
-const {notify} = useNotifications();
-const {isWorkspaceEditorRole} = useWorkspace();
+const workspaceRoute = (name, query = {}) => route(name, {workspace: workspaceCtx.id, ...query});
 
-const isLoading = ref(false);
-const data = ref({
-    metrics: {},
-    audience: {}
+/**
+ * Until the briefing is finished the strategy card says so; afterwards it shows how far the
+ * strategy has got.
+ */
+const strategyStat = computed(() => {
+    if (props.stage === 'briefing') {
+        return {
+            label: $t('genie.home.stats.briefing_missing'),
+            tone: 'amber',
+            href: workspaceRoute('genie.briefings.wizard'),
+        };
+    }
+
+    const tone = {
+        error: 'red',
+        ideas: 'green',
+        production: 'green',
+    }[props.stage] ?? 'violet';
+
+    return {
+        label: $t('genie.home.stats.strategy'),
+        tone,
+        href: workspaceRoute('genie.strategies.overview'),
+    };
 });
 
-const selectAccount = (account) => {
-    workspaceCtx.dashboard_filter.account_id = account.id;
-}
-
-const isAccountSelected = (account) => {
-    return workspaceCtx.dashboard_filter.account_id === account.id;
-}
-
-const selectPeriod = (value) => {
-    workspaceCtx.dashboard_filter.period = value;
-}
-
-const isPeriodSelected = (value) => {
-    return workspaceCtx.dashboard_filter.period === value;
-}
-
-const fetch = () => {
-    isLoading.value = true;
-    NProgress.start();
-
-    axios.get(route('mixpost.reports', {workspace: workspaceCtx.id}), {
-        params: workspaceCtx.dashboard_filter
-    }).then(function (response) {
-        data.value = response.data;
-    }).catch(() => {
-        notify('error', $t('dashboard.error_retrieving_analytics'));
-    }).finally(() => {
-        isLoading.value = false;
-        NProgress.done();
-    });
-}
-
-const providers = {
-    'twitter': TwitterReports,
-    'facebook_page': FacebookPageReports,
-    'facebook_group': FacebookGroupReports,
-    'instagram': InstagramReports,
-    'threads': ThreadsReports,
-    'mastodon': MastodonReports,
-    'pinterest': PinterestReports,
-    'linkedin': LinkedinReports,
-    'linkedin_page': LinkedinPageReports,
-    'tiktok': TikTokReports,
-    'youtube': YoutubeReports,
-    'bluesky': BlueskyReports,
-};
-
-const component = computed(() => {
-    const account = find(props.accounts, {id: workspaceCtx.dashboard_filter.account_id});
-
-    if (account === undefined) {
-        return;
-    }
-
-    return providers[account.provider];
-});
-
-onMounted(() => {
-    if (!props.accounts.length) {
-        return null;
-    }
-
-    if (!workspaceCtx.dashboard_filter.account_id) {
-        selectAccount(props.accounts[0]);
-        return null;
-    }
-
-    fetch();
-})
-
-watch(workspaceCtx.dashboard_filter, () => {
-    fetch()
-})
+/**
+ * IdeaStatus::PENDING_REVIEW; the ideas list filters by the status value.
+ */
+const IDEA_PENDING_REVIEW = 1;
 </script>
 <template>
     <Head :title="$t('dashboard.dashboard')"/>
 
     <div class="row-py">
-        <PageHeader :title="$t('dashboard.dashboard')" />
+        <div class="row-px">
+            <h1 class="text-3xl font-bold text-gray-900">
+                {{ $t('genie.home.greeting', {name: greeting.name}) }}
+            </h1>
 
-        <DashboardButtons />
+            <div class="mt-xs flex flex-wrap items-center gap-sm text-lg text-gray-500">
+                <span>
+                    {{ $t('genie.home.working_on') }}
+                    <span class="font-medium text-gray-800">{{ greeting.workspace }}</span>
+                </span>
+
+                <span
+                    v-if="greeting.plan"
+                    class="rounded-md border border-gray-200 bg-white px-sm py-0.5 text-sm font-medium text-gray-800"
+                >
+                    {{ greeting.plan }}
+                </span>
+            </div>
+        </div>
+
+        <div class="row-px mt-xl">
+            <DashboardHero :stage="stage"/>
+        </div>
+
+        <div class="row-px mt-xl grid grid-cols-1 gap-md sm:grid-cols-2 xl:grid-cols-4">
+            <DashboardStat
+                :label="strategyStat.label"
+                :value="$t(`genie.home.strategy_stage.${stage}`)"
+                :tone="strategyStat.tone"
+                :href="strategyStat.href"
+            >
+                <template #icon>
+                    <DocumentIcon v-if="stage === 'briefing'" class="!h-5 !w-5"/>
+                    <Sparkles v-else class="!h-5 !w-5"/>
+                </template>
+            </DashboardStat>
+
+            <DashboardStat
+                :label="$t('genie.home.stats.ideas_pending')"
+                :value="stats.ideas_pending"
+                tone="green"
+                :href="workspaceRoute('genie.ideas.index', {status: IDEA_PENDING_REVIEW})"
+            >
+                <template #icon>
+                    <Lamp class="!h-5 !w-5"/>
+                </template>
+            </DashboardStat>
+
+            <DashboardStat
+                :label="$t('genie.home.stats.posts_pending')"
+                :value="stats.posts_pending"
+                :tone="stats.posts_pending > 0 ? 'red' : 'orange'"
+                :href="workspaceRoute('mixpost.posts.index')"
+            >
+                <template #icon>
+                    <ExclamationCircle class="!h-5 !w-5"/>
+                </template>
+            </DashboardStat>
+
+            <DashboardStat
+                :label="$t('genie.home.stats.posts_scheduled')"
+                :value="stats.posts_scheduled"
+                tone="blue"
+                :href="workspaceRoute('mixpost.posts.index', {status: 'scheduled'})"
+            >
+                <template #icon>
+                    <Clock class="!h-5 !w-5"/>
+                </template>
+            </DashboardStat>
+        </div>
 
         <div class="row-px mt-2xl">
-            <TokenUsage :usage="token_usage" />
-        </div>
+            <h2 class="text-xl font-semibold text-gray-900">{{ $t('genie.home.quick_access') }}</h2>
 
-        <div class="row-px my-2xl">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-sm">
-                <DashboardPosts :posts="posts_pending_review" :title="$t('genie.pending_review')" />
-                <DashboardPosts type="scheduled" :posts="posts_scheduled" :title="$t('genie.next_posts')" />
+            <div class="mt-md grid grid-cols-1 gap-md md:grid-cols-3">
+                <DashboardShortcut
+                    :title="$t('genie.home.shortcuts.ideas.title')"
+                    :text="$t('genie.home.shortcuts.ideas.text')"
+                    tone="orange"
+                    :href="workspaceRoute('genie.ideas.index')"
+                >
+                    <template #icon>
+                        <Lamp/>
+                    </template>
+                </DashboardShortcut>
+
+                <DashboardShortcut
+                    :title="$t('genie.home.shortcuts.posts.title')"
+                    :text="$t('genie.home.shortcuts.posts.text')"
+                    tone="pink"
+                    :href="workspaceRoute('mixpost.posts.index')"
+                >
+                    <template #icon>
+                        <Photo/>
+                    </template>
+                </DashboardShortcut>
+
+                <DashboardShortcut
+                    :title="$t('genie.home.shortcuts.metrics.title')"
+                    :text="$t('genie.home.shortcuts.metrics.text')"
+                    tone="green"
+                    :href="workspaceRoute('genie.dashboard.metrics')"
+                >
+                    <template #icon>
+                        <ChartBar/>
+                    </template>
+                </DashboardShortcut>
             </div>
         </div>
 
-        <PageHeader :title="$t('genie.analytics')" />
+        <div class="row-px mt-2xl grid grid-cols-1 gap-xl lg:grid-cols-2">
+            <DashboardPostList
+                :title="$t('genie.home.recent_content')"
+                :items="recent_posts"
+                :empty="$t('genie.home.recent_content_empty')"
+            >
+                <template #icon>
+                    <Photo class="!h-5 !w-5"/>
+                </template>
+            </DashboardPostList>
 
-        <div class="row-px flex items-end justify-end row-mb">
-            <Tabs v-if="accounts.length">
-                <Tab @click="selectPeriod('7_days')" :active="isPeriodSelected('7_days')">7 {{
-                        $t("dashboard.days")
-                    }}
-                </Tab>
-                <Tab @click="selectPeriod('30_days')" :active="isPeriodSelected('30_days')">30
-                    {{ $t("dashboard.days") }}
-                </Tab>
-                <Tab @click="selectPeriod('90_days')" :active="isPeriodSelected('90_days')">90
-                    {{ $t("dashboard.days") }}
-                </Tab>
-            </Tabs>
+            <DashboardPostList
+                :title="$t('genie.home.urgent_tasks')"
+                :items="urgent_tasks"
+                :empty="$t('genie.home.urgent_tasks_empty')"
+                tone="urgent"
+            >
+                <template #icon>
+                    <Exclamation class="!h-5 !w-5"/>
+                </template>
+            </DashboardPostList>
         </div>
-
-        <div class="row-px flex items-center">
-            <div class="w-full">
-                <div v-if="accounts.length" class="flex flex-wrap items-center gap-sm">
-                    <template v-for="account in accounts" :key="account.id">
-                        <button @click="selectAccount(account)" type="button">
-                            <Account
-                                :provider="account.provider"
-                                :name="account.name"
-                                :active="isAccountSelected(account)"
-                                :img-url="account.image"
-                                v-tooltip="account.name"
-                            />
-                        </button>
-                    </template>
-                </div>
-                <div v-else>
-                    <template v-if="isWorkspaceEditorRole">
-                        <p class="mb-xs">{{ $t("account.add_social_account") }}</p>
-                        <Link :href="route('mixpost.accounts.index', {workspace: workspaceCtx.id})">
-                            <PrimaryButton>{{ $t("account.add_account", 2) }}</PrimaryButton>
-                        </Link>
-                    </template>
-                </div>
-            </div>
-        </div>
-
-        <component :is="component" :data="data" :isLoading="isLoading"/>
     </div>
 </template>

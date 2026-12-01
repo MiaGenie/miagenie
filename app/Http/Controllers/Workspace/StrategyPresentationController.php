@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Workspace;
 
 use App\Concerns\Controller\HasWorkspaceLocale;
 use App\Concerns\StrategySchemas;
-use App\Enums\BriefingStatus;
 use App\Enums\RuleType;
 use App\Enums\RunStatus;
 use App\Enums\StrategyStatus;
 use App\Enums\VersionGroupType;
 use App\Genie\Strategy\StrategyRunState;
+use App\Genie\Strategy\StrategyStage;
 use App\Http\Requests\Workspace\Strategy\UpdateStrategy;
 use App\Http\Resources\StrategyResource;
 use App\Jobs\AiRunJob;
@@ -47,7 +47,7 @@ class StrategyPresentationController extends Controller
     {
         $record = $this->latestStrategy();
 
-        if (! $this->isPresentable($record)) {
+        if (! $this->stages()->isPresentable($record)) {
             return redirect()->route('genie.strategies.overview', [
                 'workspace' => WorkspaceManager::current()->uuid,
             ]);
@@ -74,89 +74,18 @@ class StrategyPresentationController extends Controller
         $record = $this->latestStrategy();
         $run = $record?->aiRun;
 
-        if ($this->isPresentable($record)) {
+        if ($this->stages()->isPresentable($record)) {
             return redirect()->route('genie.strategies.presentation', [
                 'workspace' => WorkspaceManager::current()->uuid,
             ]);
         }
 
         return Inertia::render('Genie/Workspace/Strategies/Overview', [
-            'stage' => $this->stage($run, $record),
-            'briefing' => $this->briefingState(),
+            'stage' => $this->stages()->for($record),
+            'briefing' => $this->stages()->briefing(),
             'record' => $record ? new StrategyResource($record) : null,
             'progress' => $this->progress($run),
         ]);
-    }
-
-    /**
-     * A strategy an admin asked to regenerate is OPEN without a run, which reads as "generate" just
-     * like a workspace that never had one.
-     *
-     * @return 'briefing'|'generate'|'running'|'review'|'error'
-     */
-    private function stage(?AiRun $run, ?Strategy $record): string
-    {
-        if (! $this->briefingState()['complete']) {
-            return 'briefing';
-        }
-
-        if (! $record || $record->awaitsGeneration()) {
-            return 'generate';
-        }
-
-        return match (true) {
-            $run?->status === RunStatus::ERROR || $record?->status === StrategyStatus::ERROR => 'error',
-            $run?->status === RunStatus::PENDING_REVIEW || $record?->status === StrategyStatus::PENDING_REVIEW => 'review',
-            default => 'running',
-        };
-    }
-
-    /**
-     * A briefing counts as complete once the customer has finished it in the wizard. The answers
-     * alone cannot say so: the wizard drafts every question on the way through, so a briefing whose
-     * fields are all filled may still be one the customer never chose to submit.
-     *
-     * `missing` is what the wizard's own Finish is held back by — the genie-required fields — so the
-     * names listed here are the ones actually standing between the customer and that button.
-     *
-     * @return array{exists: bool, complete: bool, missing: array<int, string>}
-     */
-    private function briefingState(): array
-    {
-        $briefing = Briefing::latest('id')->first();
-
-        $required = WorkspaceVersion::where('workspace_id', WorkspaceManager::current()->id)
-            ->with(['version' => ['briefings']])
-            ->firstOrFail()
-            ->version
-            ->briefings
-            ->where('genie_required', true);
-
-        $content = $briefing?->content ?? [];
-
-        $missing = $required
-            ->filter(fn ($field) => $this->isBlankAnswer($content[$field->code_name] ?? null))
-            ->map(fn ($field) => $field->name)
-            ->values()
-            ->all();
-
-        return [
-            'exists' => (bool) $briefing,
-            'complete' => $briefing?->status === BriefingStatus::COMPLETE && $missing === [],
-            'missing' => $missing,
-        ];
-    }
-
-    /**
-     * Option-bearing answers arrive as arrays that may hold nulls for unanswered groups.
-     */
-    private function isBlankAnswer(mixed $answer): bool
-    {
-        if (is_array($answer)) {
-            return array_filter($answer, fn ($item) => $item !== null && $item !== '') === [];
-        }
-
-        return blank($answer);
     }
 
     /**
@@ -208,7 +137,7 @@ class StrategyPresentationController extends Controller
             return redirect()->back()->with('error', __('genie.briefing_not_found'));
         }
 
-        if (! $this->briefingState()['complete']) {
+        if (! $this->stages()->briefing()['complete']) {
             return redirect()->back()->with('error', __('genie.briefing_incomplete'));
         }
 
@@ -378,10 +307,9 @@ class StrategyPresentationController extends Controller
         return Strategy::latest('id')->first();
     }
 
-    private function isPresentable(?Strategy $record): bool
+    private function stages(): StrategyStage
     {
-        return $record?->status === StrategyStatus::PENDING_APPROVAL
-            || $record?->status === StrategyStatus::APPROVED;
+        return new StrategyStage;
     }
 
     /**

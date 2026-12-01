@@ -6,6 +6,7 @@ use App\Http\Controllers\Workspace\DeleteIdeasController;
 use App\Http\Controllers\Workspace\GenerateGeniePostsController;
 use App\Http\Controllers\Workspace\GeniePostsController;
 use App\Http\Controllers\Workspace\IdeasController;
+use App\Http\Controllers\Workspace\MetricsController;
 use App\Http\Controllers\Workspace\RestoreIdeasController;
 use App\Http\Controllers\Workspace\StrategiesController;
 use App\Http\Controllers\Workspace\StrategyPresentationController;
@@ -27,6 +28,7 @@ Route::middleware(array_merge([
         // dashboard
         Route::prefix('dashboard')->name('dashboard.')->group(function () {
             Route::get('/', DashboardController::class)->name('dashboard');
+            Route::get('metrics', MetricsController::class)->name('metrics');
         });
 
         // briefing

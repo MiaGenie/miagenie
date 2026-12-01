@@ -1323,7 +1323,93 @@
         "strategy_state_other": "The latest strategy has not been finished.",
         "token_usage_weekly": "Week",
         "token_usage_monthly": "Month",
-        "token_usage_total": "Total"
+        "token_usage_total": "Total",
+        "home": {
+            "greeting": "Hello, {name}!",
+            "working_on": "Working on",
+            "trial": "Trial",
+            "hero": {
+                "briefing": {
+                    "title": "Complete the briefing",
+                    "text": "Complete the briefing so MiaGenie can create your personalised marketing strategy.",
+                    "action": "Fill in briefing"
+                },
+                "generate": {
+                    "title": "Generate your strategy",
+                    "text": "Your briefing is complete. Generate your personalised marketing strategy.",
+                    "action": "Generate strategy"
+                },
+                "running": {
+                    "title": "Strategy in progress",
+                    "text": "MiaGenie is creating your marketing strategy. This may take a few minutes.",
+                    "action": "See progress"
+                },
+                "review": {
+                    "title": "Review your strategy",
+                    "text": "Part of your strategy is ready and waiting for your review.",
+                    "action": "Review strategy"
+                },
+                "error": {
+                    "title": "The strategy could not be generated",
+                    "text": "Something went wrong while generating your strategy. See the strategy page for details.",
+                    "action": "See strategy"
+                },
+                "approval": {
+                    "title": "Approve your strategy",
+                    "text": "Your strategy is ready. Review it and approve it to start generating ideas.",
+                    "action": "See strategy"
+                },
+                "ideas": {
+                    "title": "Strategy approved",
+                    "text": "Your strategy is approved. Generate content ideas aligned with the strategy.",
+                    "action": "Generate ideas"
+                },
+                "production": {
+                    "title": "Content in production",
+                    "text": "You already have ideas being turned into posts. See the content calendar in production.",
+                    "action": "See calendar"
+                }
+            },
+            "stats": {
+                "strategy": "Strategy",
+                "briefing_missing": "Briefing missing",
+                "ideas_pending": "Ideas to review",
+                "posts_pending": "Posts to approve",
+                "posts_scheduled": "Scheduled posts"
+            },
+            "strategy_stage": {
+                "briefing": "To fill in",
+                "generate": "To generate",
+                "running": "In progress",
+                "review": "To review",
+                "error": "Failed",
+                "approval": "To approve",
+                "ideas": "Approved",
+                "production": "Approved"
+            },
+            "quick_access": "Quick access",
+            "shortcuts": {
+                "ideas": {
+                    "title": "Ideas",
+                    "text": "Generate and review content ideas"
+                },
+                "posts": {
+                    "title": "Posts",
+                    "text": "Manage and approve content"
+                },
+                "metrics": {
+                    "title": "Metrics",
+                    "text": "Performance analysis"
+                }
+            },
+            "recent_content": "Recent content",
+            "recent_content_empty": "No content published yet",
+            "urgent_tasks": "Urgent tasks",
+            "urgent_tasks_empty": "All caught up!",
+            "awaiting_approval": "Awaiting approval",
+            "pending": "Pending",
+            "metrics": "Metrics"
+        }
     },
     "hashtag": {
         "hashtag_name": "Hashtag Group Name",
