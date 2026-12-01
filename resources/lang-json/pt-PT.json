@@ -1041,7 +1041,93 @@
         "strategy_state_other": "A estratégia mais recente não foi concluída.",
         "token_usage_weekly": "Semana",
         "token_usage_monthly": "Mês",
-        "token_usage_total": "Total"
+        "token_usage_total": "Total",
+        "home": {
+            "greeting": "Olá, {name}!",
+            "working_on": "A trabalhar em",
+            "trial": "Trial",
+            "hero": {
+                "briefing": {
+                    "title": "Completa o briefing",
+                    "text": "Completa o briefing para a MiaGenie criar a tua estratégia de marketing personalizada.",
+                    "action": "Preencher briefing"
+                },
+                "generate": {
+                    "title": "Gera a tua estratégia",
+                    "text": "O teu briefing está completo. Gera a tua estratégia de marketing personalizada.",
+                    "action": "Gerar estratégia"
+                },
+                "running": {
+                    "title": "Estratégia em preparação",
+                    "text": "A MiaGenie está a criar a tua estratégia de marketing. Pode demorar alguns minutos.",
+                    "action": "Ver progresso"
+                },
+                "review": {
+                    "title": "Revê a tua estratégia",
+                    "text": "Parte da tua estratégia está pronta e aguarda a tua revisão.",
+                    "action": "Rever estratégia"
+                },
+                "error": {
+                    "title": "Não foi possível gerar a estratégia",
+                    "text": "Algo correu mal ao gerar a tua estratégia. Vê os detalhes na página da estratégia.",
+                    "action": "Ver estratégia"
+                },
+                "approval": {
+                    "title": "Aprova a tua estratégia",
+                    "text": "A tua estratégia está pronta. Revê-a e aprova-a para começares a gerar ideias.",
+                    "action": "Ver estratégia"
+                },
+                "ideas": {
+                    "title": "Estratégia aprovada",
+                    "text": "A tua estratégia está aprovada. Gera ideias de conteúdo alinhadas com a estratégia.",
+                    "action": "Gerar ideias"
+                },
+                "production": {
+                    "title": "Conteúdo em produção",
+                    "text": "Já tens ideias a serem transformadas em posts. Vê o calendário de conteúdo em produção.",
+                    "action": "Ver calendário"
+                }
+            },
+            "stats": {
+                "strategy": "Estratégia",
+                "briefing_missing": "Briefing em falta",
+                "ideas_pending": "Ideias para rever",
+                "posts_pending": "Posts para aprovar",
+                "posts_scheduled": "Posts agendados"
+            },
+            "strategy_stage": {
+                "briefing": "Por preencher",
+                "generate": "Por gerar",
+                "running": "Em preparação",
+                "review": "Para rever",
+                "error": "Com erro",
+                "approval": "Para aprovar",
+                "ideas": "Aprovada",
+                "production": "Aprovada"
+            },
+            "quick_access": "Acesso rápido",
+            "shortcuts": {
+                "ideas": {
+                    "title": "Ideias",
+                    "text": "Gerar e rever ideias de conteúdo"
+                },
+                "posts": {
+                    "title": "Posts",
+                    "text": "Gerir e aprovar conteúdos"
+                },
+                "metrics": {
+                    "title": "Métricas",
+                    "text": "Análise de desempenho"
+                }
+            },
+            "recent_content": "Conteúdo recente",
+            "recent_content_empty": "Nenhum conteúdo publicado ainda",
+            "urgent_tasks": "Tarefas urgentes",
+            "urgent_tasks_empty": "Tudo em dia!",
+            "awaiting_approval": "Aguarda aprovação",
+            "pending": "Pendente",
+            "metrics": "Métricas"
+        }
     },
     "hashtag": {
         "hashtag_name": "Nome do grupo de hashtags",
