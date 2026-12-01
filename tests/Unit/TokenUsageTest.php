@@ -111,10 +111,11 @@ class TokenUsageTest extends TestCase
 
     public function test_other_workspaces_are_not_counted(): void
     {
-        $this->travelTo('2026-11-18 12:00:00');
-
         $this->usageAt('2026-11-18 10:00:00', input: 8, output: 1);
         $this->usageAt('2026-11-18 10:00:00', input: 5000, output: 5000, workspaceId: 2);
+
+        // After the rows: usageAt() travels back to the real clock once it has written one.
+        $this->travelTo('2026-11-18 12:00:00');
 
         $this->assertSame(
             ['weekly' => 9, 'monthly' => 9, 'total' => 9],
