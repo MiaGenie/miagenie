@@ -12,6 +12,7 @@ import GridIcon from "@/Icons/Grid.vue"
 import CalendarIcon from "@/Icons/Calendar.vue"
 import PhotoIcon from "@/Icons/Photo.vue"
 import ShareIcon from "@/Icons/Share.vue"
+import ChartBarIcon from "@/Icons/ChartBar.vue"
 import UserMenu from "@/Components/Navigation/UserMenu.vue";
 import GenieWorkspaceMenu from "@/Components/Navigation/Genie/GenieWorkspaceMenu.vue";
 import DashboardIcon from "@/Icons/Dashboard.vue";
@@ -44,7 +45,7 @@ const {isWorkspaceAdminRole, isWorkspaceEditorRole} = useWorkspace();
         <div class="flex flex-col space-y-lg overflow-y-auto px-xl mt-2xl h-full">
             <MenuGroupBody>
                 <MenuItem :url="route('mixpost.dashboard', {workspace: workspaceCtx.id})"
-                          :active="$page.component === 'Workspace/Dashboard'">
+                          :active="$page.component === 'Genie/Workspace/Dashboard'">
                     <template #icon>
                         <DashboardIcon/>
                     </template>
@@ -89,6 +90,13 @@ const {isWorkspaceAdminRole, isWorkspaceEditorRole} = useWorkspace();
                         {{ $t('template.templates') }}
                     </MenuItem>
                 </template>
+                <MenuItem :url="route('genie.dashboard.metrics', {workspace: workspaceCtx.id})"
+                          :active="$page.component === 'Genie/Workspace/Metrics'">
+                    <template #icon>
+                        <ChartBarIcon/>
+                    </template>
+                    {{ $t('genie.home.metrics') }}
+                </MenuItem>
             </MenuGroupBody>
 
             <template v-if="isWorkspaceAdminRole">
