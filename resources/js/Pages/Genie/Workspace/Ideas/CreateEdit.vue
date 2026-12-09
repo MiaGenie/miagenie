@@ -320,6 +320,73 @@ const approveIdea = () => {
                 <Panel>
                     <template #title>{{ $t("general.details") }}</template>
 
+                    <div class="s-container flex mt-lg justify-between mx-auto flex-col sm:flex-row gap-sm sm:gap-md">
+
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1">
+                            <template #title>
+                                <label for="post_format">{{ $t("genie.post_format") }}</label>
+                            </template>
+
+                            <Select
+                                v-model="form.post_format"
+                                id="post_format"
+                                :disabled="isEdit"
+                            >
+                                <option value="">{{ $t('genie.post_format_any') }}</option>
+                                <option v-for="postFormat in postFormats" :key="postFormat.value" :value="postFormat.value">
+                                    {{ $t(`genie.post_format_${postFormat.title}`) }}
+                                </option>
+                            </Select>
+
+                            <template #footer>
+                                <Error :message="form.errors.post_format"/>
+                            </template>
+                        </VerticalGroup>
+
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1">
+                            <template #title>
+                                <label for="funnel_stage">{{ $t("genie.funnel_stage") }}</label>
+                            </template>
+
+                            <Select
+                                v-model="form.funnel_stage"
+                                id="funnel_stage"
+                                :disabled="isEdit"
+                            >
+                                <option value="">{{ $t('general.all') }}</option>
+                                <option v-for="funnelStage in funnelStages" :key="funnelStage.value" :value="funnelStage.value">
+                                    {{ $t(`genie.funnel_stage_${funnelStage.title}`) }}
+                                </option>
+                            </Select>
+
+                            <template #footer>
+                                <Error :message="form.errors.funnel_stage"/>
+                            </template>
+                        </VerticalGroup>
+
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1">
+                            <template #title>
+                                <label for="content_pillar">{{ $t("genie.content_pillar") }}</label>
+                            </template>
+
+                            <Select
+                                v-model="form.content_pillar"
+                                id="content_pillar"
+                                :disabled="isEdit"
+                            >
+                                <option value="">{{ $t('general.all') }}</option>
+                                <option v-for="contentPillar in contentPillars" :key="contentPillar" :value="contentPillar">
+                                    {{ contentPillar }}
+                                </option>
+                            </Select>
+
+                            <template #footer>
+                                <Error :message="form.errors.content_pillar"/>
+                            </template>
+                        </VerticalGroup>
+
+                    </div>
+
                     <VerticalGroup :force-full-width="true" class="s-container mt-lg mx-auto">
                         <template #title>
                             <label for="title">{{ $t("genie.idea_title") }}
@@ -339,70 +406,6 @@ const approveIdea = () => {
                             <Error :message="form.errors.title"/>
                         </template>
                     </VerticalGroup>
-
-                    <div class="s-container flex mt-lg justify-between mx-auto flex-col sm:flex-row gap-md">
-
-                        <VerticalGroup :force-full-width="true" class="sm:flex-1 mt-lg">
-                            <template #title>
-                                <label for="post_format">{{ $t("genie.post_format") }}</label>
-                            </template>
-
-                            <Select
-                                v-model="form.post_format"
-                                id="post_format"
-                            >
-                                <option value="">{{ $t('genie.post_format_any') }}</option>
-                                <option v-for="postFormat in postFormats" :key="postFormat.value" :value="postFormat.value">
-                                    {{ $t(`genie.post_format_${postFormat.title}`) }}
-                                </option>
-                            </Select>
-
-                            <template #footer>
-                                <Error :message="form.errors.post_format"/>
-                            </template>
-                        </VerticalGroup>
-
-                        <VerticalGroup :force-full-width="true" class="sm:flex-1 mt-lg">
-                            <template #title>
-                                <label for="funnel_stage">{{ $t("genie.funnel_stage") }}</label>
-                            </template>
-
-                            <Select
-                                v-model="form.funnel_stage"
-                                id="funnel_stage"
-                            >
-                                <option value="">{{ $t('general.all') }}</option>
-                                <option v-for="funnelStage in funnelStages" :key="funnelStage.value" :value="funnelStage.value">
-                                    {{ $t(`genie.funnel_stage_${funnelStage.title}`) }}
-                                </option>
-                            </Select>
-
-                            <template #footer>
-                                <Error :message="form.errors.funnel_stage"/>
-                            </template>
-                        </VerticalGroup>
-
-                        <VerticalGroup :force-full-width="true" class="sm:flex-1 mt-lg">
-                            <template #title>
-                                <label for="content_pillar">{{ $t("genie.content_pillar") }}</label>
-                            </template>
-
-                            <Select
-                                v-model="form.content_pillar"
-                                id="content_pillar"
-                            >
-                                <option value="">{{ $t('general.all') }}</option>
-                                <option v-for="contentPillar in contentPillars" :key="contentPillar" :value="contentPillar">
-                                    {{ contentPillar }}
-                                </option>
-                            </Select>
-
-                            <template #footer>
-                                <Error :message="form.errors.content_pillar"/>
-                            </template>
-                        </VerticalGroup>
-
-                    </div>
 
                     <VerticalGroup
                         v-for="text in ideaTexts"
