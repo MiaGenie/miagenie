@@ -320,7 +320,7 @@ const approveIdea = () => {
                 <Panel>
                     <template #title>{{ $t("general.details") }}</template>
 
-                    <VerticalGroup class="form-field mt-lg  mx-auto">
+                    <VerticalGroup :force-full-width="true" class="s-container mt-lg mx-auto">
                         <template #title>
                             <label for="title">{{ $t("genie.idea_title") }}
                                 <LabelSuffix :danger="true">*</LabelSuffix>
@@ -340,9 +340,9 @@ const approveIdea = () => {
                         </template>
                     </VerticalGroup>
 
-                    <div class="form-field flex mt-lg justify-between mx-auto flex-col sm:flex-row gap-md">
+                    <div class="s-container flex mt-lg justify-between mx-auto flex-col sm:flex-row gap-md">
 
-                        <VerticalGroup class="form-field mt-lg">
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1 mt-lg">
                             <template #title>
                                 <label for="post_format">{{ $t("genie.post_format") }}</label>
                             </template>
@@ -362,7 +362,7 @@ const approveIdea = () => {
                             </template>
                         </VerticalGroup>
 
-                        <VerticalGroup class="form-field mt-lg">
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1 mt-lg">
                             <template #title>
                                 <label for="funnel_stage">{{ $t("genie.funnel_stage") }}</label>
                             </template>
@@ -382,7 +382,7 @@ const approveIdea = () => {
                             </template>
                         </VerticalGroup>
 
-                        <VerticalGroup class="form-field mt-lg">
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1 mt-lg">
                             <template #title>
                                 <label for="content_pillar">{{ $t("genie.content_pillar") }}</label>
                             </template>
@@ -407,7 +407,8 @@ const approveIdea = () => {
                     <VerticalGroup
                         v-for="text in ideaTexts"
                         :key="text"
-                        class="form-field mt-lg mx-auto"
+                        :force-full-width="true"
+                        class="s-container mt-lg mx-auto"
                     >
                         <template #title>
                             <label :for="text">{{ $t(`genie.idea_${text}`) }}</label>
@@ -427,7 +428,7 @@ const approveIdea = () => {
                         </template>
                     </VerticalGroup>
 
-                    <VerticalGroup v-if="imageRange" class="form-field mt-lg mx-auto">
+                    <VerticalGroup v-if="imageRange" :force-full-width="true" class="s-container mt-lg mx-auto">
                         <template #title>
                             <label>{{ $t('genie.idea_images') }}</label>
                         </template>
@@ -481,7 +482,7 @@ const approveIdea = () => {
                         </template>
                     </VerticalGroup>
 
-                    <VerticalGroup class="form-field mt-lg mx-auto">
+                    <VerticalGroup :force-full-width="true" class="s-container mt-lg mx-auto">
                         <template #title>
                             <label>{{ $t('genie.idea_publish_to') }}</label>
                         </template>
@@ -511,7 +512,7 @@ const approveIdea = () => {
                         </template>
                     </VerticalGroup>
 
-                    <VerticalGroup class="form-field mt-lg mx-auto">
+                    <VerticalGroup :force-full-width="true" class="s-container mt-lg mx-auto">
 
                         <template #title>
                             <label for="status">{{ $t('general.status') }}
