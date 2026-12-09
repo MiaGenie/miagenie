@@ -84,6 +84,10 @@ const props = defineProps({
     strategySections: {
         type: Array,
         default: () => [],
+    },
+    strategyGroupLayouts: {
+        type: Array,
+        default: () => [],
     }
 })
 
@@ -154,6 +158,14 @@ watch(isStrategyField, (supported) => {
         form.class = '';
         form.block = '';
     }
+});
+
+/**
+ * A visual field's block is a group layout and any other field's a section, so a block chosen for
+ * one kind means nothing to the other.
+ */
+watch(() => Boolean(currentFieldType.value?.isHeading), () => {
+    form.block = '';
 });
 
 provide('currentFieldTypeCtx', () => {return currentFieldType});
@@ -949,19 +961,32 @@ const cloneFieldInto = (target) => {
                                 :error="form.errors.block !== undefined"
                                 @update:model-value="form.block = $event"
                             >
-                                <option value="">{{ $t("genie.strategy_section_card") }}</option>
-                                <option
-                                    v-for="option in strategySections.filter((entry) => entry.value !== 'card')"
-                                    :key="option.value"
-                                    :value="option.value"
-                                >
-                                    {{ option.title }}
-                                </option>
+                                <!-- A visual field is a heading: its block lays out the fields grouped under it. -->
+                                <template v-if="currentFieldType?.isHeading">
+                                    <option value="">{{ $t("genie.strategy_group_stack") }}</option>
+                                    <option
+                                        v-for="option in strategyGroupLayouts.filter((entry) => entry.value !== 'stack')"
+                                        :key="option.value"
+                                        :value="option.value"
+                                    >
+                                        {{ option.title }}
+                                    </option>
+                                </template>
+                                <template v-else>
+                                    <option value="">{{ $t("genie.strategy_section_card") }}</option>
+                                    <option
+                                        v-for="option in strategySections.filter((entry) => entry.value !== 'card')"
+                                        :key="option.value"
+                                        :value="option.value"
+                                    >
+                                        {{ option.title }}
+                                    </option>
+                                </template>
                             </Select>
 
                             <template #footer>
                                 <div class="text-sm text-gray-500">
-                                    {{ $t("genie.field_block_help") }}
+                                    {{ currentFieldType?.isHeading ? $t("genie.field_group_layout_help") : $t("genie.field_block_help") }}
                                 </div>
                                 <Error :message="form.errors.block"/>
                             </template>

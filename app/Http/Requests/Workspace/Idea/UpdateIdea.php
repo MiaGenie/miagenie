@@ -2,18 +2,23 @@
 
 namespace App\Http\Requests\Workspace\Idea;
 
-use App\Enums\FunnelStage;
 use App\Enums\IdeaSource;
 use App\Enums\IdeaStatus;
-use App\Enums\PostFormat;
 use App\Models\Idea;
 use App\Support\PublishTargets;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule as ValidationRule;
 use Inovector\Mixpost\Facades\WorkspaceManager;
 
+/**
+ * The edit form of an idea. The post format, funnel stage and content pillar are fixed once the
+ * idea exists: they are neither validated nor written, and the stored format decides which
+ * providers the idea can be published to.
+ */
 class UpdateIdea extends FormRequest
 {
+    protected ?Idea $editedIdea = null;
+
     public function rules(): array
     {
         return [
@@ -28,17 +33,12 @@ class UpdateIdea extends FormRequest
             'publish_to.*' => ['required', 'string', ValidationRule::in($this->availableTargets())],
             'status' => [ValidationRule::enum(IdeaStatus::class)],
             'source' => [ValidationRule::enum(IdeaSource::class)],
-            'funnel_stage' => [ValidationRule::enum(FunnelStage::class), 'nullable'],
-            'post_format' => [ValidationRule::enum(PostFormat::class), 'nullable'],
-            'content_pillar' => ['nullable', 'string', 'max:255'],
         ];
     }
 
     public function handle(): int
     {
-        $record = Idea::firstOrFailByUuid($this->route('idea'));
-
-        return $record->update([
+        return $this->idea()->update([
             'title' => $this->input('title'),
             'goal' => $this->input('goal'),
             'suggested_content' => $this->input('suggested_content'),
@@ -48,10 +48,15 @@ class UpdateIdea extends FormRequest
             'publish_to' => $this->publishTo(),
             'status' => $this->input('status'),
             'source' => $this->input('source'),
-            'funnel_stage' => $this->input('funnel_stage'),
-            'post_format' => $this->input('post_format'),
-            'content_pillar' => $this->input('content_pillar'),
         ]);
+    }
+
+    /**
+     * The idea being edited, looked up once for both validation and the update.
+     */
+    protected function idea(): Idea
+    {
+        return $this->editedIdea ??= Idea::firstOrFailByUuid($this->route('idea'));
     }
 
     /**
@@ -79,14 +84,12 @@ class UpdateIdea extends FormRequest
     }
 
     /**
-     * The providers on offer for the submitted format: those with an account that accept it.
+     * The providers on offer for the idea's stored format: those with an account that accept it.
      *
      * @return list<string>
      */
     protected function availableTargets(): array
     {
-        $format = PostFormat::tryFrom((int) $this->input('post_format'));
-
-        return PublishTargets::forWorkspace(WorkspaceManager::current()->id)->available($format);
+        return PublishTargets::forWorkspace(WorkspaceManager::current()->id)->available($this->idea()->post_format);
     }
 }

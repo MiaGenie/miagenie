@@ -16,7 +16,7 @@ return [
     'author' => 'Autor',
     'no_posts_found' => 'Não foram encontradas publicações.',
     'delete_posts' => 'Eliminar publicações',
-    'your_post' => 'A sua mensagem',
+    'your_post' => 'A sua publicação',
     'confirmation_delete_post' => 'Tem a certeza de que pretende apagar as publicações selecionadas?',
     'posts_history_not_edited' => 'As publicações no histórico não podem ser editadas.',
     'post_being_published' => 'Esta publicação está a ser publicada, volte em breve!',
@@ -24,7 +24,7 @@ return [
     'view_in_calendar' => 'Ver no calendário',
     'pick_time' => 'Escolher hora',
     'clear_time' => 'Limpar hora',
-    'schedule' => 'Horário',
+    'schedule' => 'Agendar',
     'post_now' => 'Publicar agora',
     'add_to_queue' => 'Adicionar à fila de espera',
     'confirm_publication' => 'Confirmar publicação',
@@ -43,7 +43,7 @@ return [
         'max_videos' => 'Máximo de :count vídeo permitido. | Máximo de :count vídeos permitidos.',
         'max_gifs' => 'Máximo de :count GIF permitido. | Máximo de :count GIFs permitidos.',
         'min_images' => 'É necessário um mínimo de :count imagem. | É necessário um mínimo de :count imagens.',
-        'min_char' => 'O comprimento do conteúdo deve ser de pelo menos :count caracter. | O comprimento do conteúdo deve ter, pelo menos, :count de caracteres.'
+        'min_char' => 'O comprimento do conteúdo deve ser de pelo menos :count caracter. | O comprimento do conteúdo deve ter, pelo menos, :count de caracteres.',
     ],
     'view_media' => 'Ver multimédia',
     'no_media_selected' => 'Não foram selecionadas imagens ou vídeos para esta publicação.',
@@ -77,5 +77,5 @@ return [
     'approval_required' => 'O post tem de ser aprovado antes de ser publicado.',
     'needs_approval' => 'Precisa de aprovação',
     'approve' => 'Aprovar',
-    'view' => 'Ver publicação'
+    'view' => 'Ver publicação',
 ];

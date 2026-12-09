@@ -9,6 +9,8 @@ import DangerButton from "@/Components/Button/DangerButton.vue";
 import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
 import SecondaryButton from "@/Components/Button/SecondaryButton.vue";
 import PageHeader from "@/Components/DataDisplay/PageHeader.vue";
+import Tab from "@/Components/Navigation/Tab.vue";
+import Tabs from "@/Components/Navigation/Tabs.vue";
 import Error from "@/Components/Form/Error.vue";
 import Input from "@/Components/Form/Input.vue";
 import LabelSuffix from "@/Components/Form/LabelSuffix.vue";
@@ -30,6 +32,11 @@ import WarningButton from "@/Components/Button/WarningButton.vue";
 import Sparkles from "@/Icons/Sparkles.vue";
 import ArrowTopRightOnSquare from "@/Icons/ArrowTopRightOnSquare.vue";
 import CreatePostModal from "@/Components/Genie/Posts/CreatePostModal.vue";
+import Camera from "@/Icons/Camera.vue";
+import ChatBubbleBottomCenterText from "@/Icons/ChatBubbleBottomCenterText.vue";
+import CheckBadge from "@/Icons/CheckBadge.vue";
+import Photo from "@/Icons/Photo.vue";
+import QueueList from "@/Icons/QueueList.vue";
 
 const {t: $t} = useI18n()
 
@@ -78,9 +85,25 @@ const {onError} = useRouter();
 const confirmation = inject('confirmation');
 
 /**
- * The texts every idea carries, in the order they are shown; each has a label and a helper text.
+ * The texts every idea carries, in the order their tabs are shown; each has a label and a helper text.
  */
-const ideaTexts = ['goal', 'suggested_content', 'multimedia_suggestion', 'production_instructions'];
+const ideaTexts = ['goal', 'suggested_content', 'production_instructions', 'multimedia_suggestion'];
+
+/**
+ * The icon shown before each content tab's title: one per text, and one for the image briefs.
+ */
+const tabIcons = {
+    goal: CheckBadge,
+    suggested_content: ChatBubbleBottomCenterText,
+    production_instructions: QueueList,
+    multimedia_suggestion: Camera,
+    images: Photo,
+};
+
+/**
+ * The content tab that is open.
+ */
+const activeTab = ref(ideaTexts[0]);
 
 // A null select value would match no option, so a stored null reads as the blank choice.
 const nullToBlank = (record) => ({
@@ -155,6 +178,25 @@ const addImage = () => {
 const removeImage = (index) => {
     form.images.splice(index, 1);
 }
+
+/**
+ * The content tabs in order: the texts, then the image briefs while the chosen format carries images.
+ */
+const contentTabs = computed(() => imageRange.value !== null ? [...ideaTexts, 'images'] : ideaTexts);
+
+// A format without images takes the images tab away; if it was open, the first tab opens instead.
+watch(contentTabs, (tabs) => {
+    if (!tabs.includes(activeTab.value)) {
+        activeTab.value = tabs[0];
+    }
+});
+
+/**
+ * Whether a tab holds a field with an error, so the tab can show it while closed.
+ */
+const tabHasError = (tab) => tab === 'images'
+    ? Object.keys(form.errors).some((key) => key === 'images' || key.startsWith('images.'))
+    : form.errors[tab] !== undefined;
 
 /**
  * The providers the idea can be published to: those with a connected account that accept the
@@ -320,7 +362,74 @@ const approveIdea = () => {
                 <Panel>
                     <template #title>{{ $t("general.details") }}</template>
 
-                    <VerticalGroup class="form-field mt-lg  mx-auto">
+                    <div class="s-container flex mt-lg justify-between mx-auto flex-col sm:flex-row gap-sm sm:gap-md">
+
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1">
+                            <template #title>
+                                <label for="post_format">{{ $t("genie.post_format") }}</label>
+                            </template>
+
+                            <Select
+                                v-model="form.post_format"
+                                id="post_format"
+                                :disabled="isEdit"
+                            >
+                                <option value="">{{ $t('genie.post_format_any') }}</option>
+                                <option v-for="postFormat in postFormats" :key="postFormat.value" :value="postFormat.value">
+                                    {{ $t(`genie.post_format_${postFormat.title}`) }}
+                                </option>
+                            </Select>
+
+                            <template #footer>
+                                <Error :message="form.errors.post_format"/>
+                            </template>
+                        </VerticalGroup>
+
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1">
+                            <template #title>
+                                <label for="funnel_stage">{{ $t("genie.funnel_stage") }}</label>
+                            </template>
+
+                            <Select
+                                v-model="form.funnel_stage"
+                                id="funnel_stage"
+                                :disabled="isEdit"
+                            >
+                                <option value="">{{ $t('general.all') }}</option>
+                                <option v-for="funnelStage in funnelStages" :key="funnelStage.value" :value="funnelStage.value">
+                                    {{ $t(`genie.funnel_stage_${funnelStage.title}`) }}
+                                </option>
+                            </Select>
+
+                            <template #footer>
+                                <Error :message="form.errors.funnel_stage"/>
+                            </template>
+                        </VerticalGroup>
+
+                        <VerticalGroup :force-full-width="true" class="sm:flex-1">
+                            <template #title>
+                                <label for="content_pillar">{{ $t("genie.content_pillar") }}</label>
+                            </template>
+
+                            <Select
+                                v-model="form.content_pillar"
+                                id="content_pillar"
+                                :disabled="isEdit"
+                            >
+                                <option value="">{{ $t('general.all') }}</option>
+                                <option v-for="contentPillar in contentPillars" :key="contentPillar" :value="contentPillar">
+                                    {{ contentPillar }}
+                                </option>
+                            </Select>
+
+                            <template #footer>
+                                <Error :message="form.errors.content_pillar"/>
+                            </template>
+                        </VerticalGroup>
+
+                    </div>
+
+                    <VerticalGroup :force-full-width="true" class="s-container mt-lg mx-auto">
                         <template #title>
                             <label for="title">{{ $t("genie.idea_title") }}
                                 <LabelSuffix :danger="true">*</LabelSuffix>
@@ -340,148 +449,123 @@ const approveIdea = () => {
                         </template>
                     </VerticalGroup>
 
-                    <div class="form-field flex mt-lg justify-between mx-auto flex-col sm:flex-row gap-md">
+                    <div class="s-container mt-lg mx-auto">
+                        <div class="relative">
+                            <div class="absolute inset-x-0 bottom-0 h-0.5 bg-gray-200" aria-hidden="true"/>
 
-                        <VerticalGroup class="form-field mt-lg">
-                            <template #title>
-                                <label for="post_format">{{ $t("genie.post_format") }}</label>
-                            </template>
-
-                            <Select
-                                v-model="form.post_format"
-                                id="post_format"
-                            >
-                                <option value="">{{ $t('genie.post_format_any') }}</option>
-                                <option v-for="postFormat in postFormats" :key="postFormat.value" :value="postFormat.value">
-                                    {{ $t(`genie.post_format_${postFormat.title}`) }}
-                                </option>
-                            </Select>
-
-                            <template #footer>
-                                <Error :message="form.errors.post_format"/>
-                            </template>
-                        </VerticalGroup>
-
-                        <VerticalGroup class="form-field mt-lg">
-                            <template #title>
-                                <label for="funnel_stage">{{ $t("genie.funnel_stage") }}</label>
-                            </template>
-
-                            <Select
-                                v-model="form.funnel_stage"
-                                id="funnel_stage"
-                            >
-                                <option value="">{{ $t('general.all') }}</option>
-                                <option v-for="funnelStage in funnelStages" :key="funnelStage.value" :value="funnelStage.value">
-                                    {{ $t(`genie.funnel_stage_${funnelStage.title}`) }}
-                                </option>
-                            </Select>
-
-                            <template #footer>
-                                <Error :message="form.errors.funnel_stage"/>
-                            </template>
-                        </VerticalGroup>
-
-                        <VerticalGroup class="form-field mt-lg">
-                            <template #title>
-                                <label for="content_pillar">{{ $t("genie.content_pillar") }}</label>
-                            </template>
-
-                            <Select
-                                v-model="form.content_pillar"
-                                id="content_pillar"
-                            >
-                                <option value="">{{ $t('general.all') }}</option>
-                                <option v-for="contentPillar in contentPillars" :key="contentPillar" :value="contentPillar">
-                                    {{ contentPillar }}
-                                </option>
-                            </Select>
-
-                            <template #footer>
-                                <Error :message="form.errors.content_pillar"/>
-                            </template>
-                        </VerticalGroup>
-
-                    </div>
-
-                    <VerticalGroup
-                        v-for="text in ideaTexts"
-                        :key="text"
-                        class="form-field mt-lg mx-auto"
-                    >
-                        <template #title>
-                            <label :for="text">{{ $t(`genie.idea_${text}`) }}</label>
-                        </template>
-
-                        <Textarea v-model="form[text]"
-                                  :error="form.errors[text] !== undefined"
-                                  :id="text"
-                                  class="w-full"
-                                  rows="4"
-                                  :placeholder="$t(`genie.idea_${text}_desc`)"
-                        />
-
-                        <template #footer>
-                            <div class="text-sm text-gray-500">{{ $t(`genie.idea_${text}_desc`) }}</div>
-                            <Error :message="form.errors[text]"/>
-                        </template>
-                    </VerticalGroup>
-
-                    <VerticalGroup v-if="imageRange" class="form-field mt-lg mx-auto">
-                        <template #title>
-                            <label>{{ $t('genie.idea_images') }}</label>
-                        </template>
-
-                        <div class="flex flex-col gap-md">
-                            <div
-                                v-for="(image, index) in form.images"
-                                :key="index"
-                                class="flex flex-row items-start gap-xs"
-                            >
-                                <div class="grow">
-                                    <label :for="`image_${index}`" class="text-sm text-gray-500">
-                                        {{ $t('genie.idea_image', {n: index + 1}) }}
-                                    </label>
-                                    <Textarea v-model="form.images[index]"
-                                              :error="form.errors[`images.${index}`] !== undefined"
-                                              :id="`image_${index}`"
-                                              class="w-full"
-                                              rows="3"
-                                    />
-                                    <Error :message="form.errors[`images.${index}`]"/>
-                                </div>
-
-                                <PureDangerButton
-                                    @click="removeImage(index)"
-                                    v-tooltip="$t('genie.idea_remove_image')"
-                                    class="mt-lg"
-                                >
-                                    <Trash/>
-                                </PureDangerButton>
-                            </div>
-
-                            <div>
-                                <SecondaryButton
-                                    @click="addImage"
-                                    type="button"
-                                    :disabled="!canAddImage"
-                                    size="sm"
+                            <Tabs class="relative justify-between">
+                                <Tab
+                                    v-for="tab in contentTabs"
+                                    :key="tab"
+                                    :id="`${tab}_tab`"
+                                    :aria-controls="`${tab}_panel`"
+                                    :active="activeTab === tab"
+                                    @click="activeTab = tab"
                                 >
                                     <template #icon>
-                                        <Plus/>
+                                        <component :is="tabIcons[tab]" :class="{'text-red-500': tabHasError(tab)}"/>
                                     </template>
-                                    {{ $t('genie.idea_add_image') }}
-                                </SecondaryButton>
-                            </div>
+                                    {{ $t(`genie.idea_tab_${tab}`) }}
+                                </Tab>
+                            </Tabs>
                         </div>
 
-                        <template #footer>
-                            <div class="text-sm text-gray-500">{{ $t('genie.idea_images_desc') }}</div>
-                            <Error :message="form.errors.images"/>
-                        </template>
-                    </VerticalGroup>
+                        <VerticalGroup
+                            v-for="text in ideaTexts"
+                            v-show="activeTab === text"
+                            :key="text"
+                            :id="`${text}_panel`"
+                            role="tabpanel"
+                            :aria-labelledby="`${text}_tab`"
+                            :force-full-width="true"
+                            class="mt-md"
+                        >
+                            <template #title>
+                                <label :for="text">{{ $t(`genie.idea_${text}`) }}</label>
+                            </template>
 
-                    <VerticalGroup class="form-field mt-lg mx-auto">
+                            <Textarea v-model="form[text]"
+                                      :error="form.errors[text] !== undefined"
+                                      :id="text"
+                                      class="w-full"
+                                      rows="12"
+                                      :placeholder="$t(`genie.idea_${text}_desc`)"
+                            />
+
+                            <template #footer>
+                                <div class="text-sm text-gray-500">{{ $t(`genie.idea_${text}_desc`) }}</div>
+                                <Error :message="form.errors[text]"/>
+                            </template>
+                        </VerticalGroup>
+
+                        <VerticalGroup
+                            v-if="imageRange"
+                            v-show="activeTab === 'images'"
+                            id="images_panel"
+                            role="tabpanel"
+                            aria-labelledby="images_tab"
+                            :force-full-width="true"
+                            class="mt-md"
+                        >
+                            <template #title>
+                                <label>{{ $t('genie.idea_images') }}</label>
+                            </template>
+
+                            <div class="w-full flex flex-col gap-md">
+                                <div
+                                    v-for="(image, index) in form.images"
+                                    :key="index"
+                                >
+                                    <div class="flex flex-row items-start gap-xs">
+                                        <label :for="`image_${index}`" class="w-8 shrink-0 self-center mr-xs text-right text-xl font-medium text-gray-500">
+                                            {{ index + 1 }}
+                                        </label>
+
+                                        <div class="grow">
+                                            <Textarea v-model="form.images[index]"
+                                                      :error="form.errors[`images.${index}`] !== undefined"
+                                                      :id="`image_${index}`"
+                                                      :aria-label="$t('genie.idea_image', {n: index + 1})"
+                                                      class="block w-full"
+                                                      rows="6"
+                                            />
+                                        </div>
+
+                                        <PureDangerButton
+                                            @click="removeImage(index)"
+                                            v-tooltip="$t('genie.idea_remove_image')"
+                                            class="mt-xs"
+                                        >
+                                            <Trash/>
+                                        </PureDangerButton>
+                                    </div>
+
+                                    <Error :message="form.errors[`images.${index}`]" class="ml-12"/>
+                                </div>
+
+                                <div>
+                                    <SecondaryButton
+                                        @click="addImage"
+                                        type="button"
+                                        :disabled="!canAddImage"
+                                        size="sm"
+                                    >
+                                        <template #icon>
+                                            <Plus/>
+                                        </template>
+                                        {{ $t('genie.idea_add_image') }}
+                                    </SecondaryButton>
+                                </div>
+                            </div>
+
+                            <template #footer>
+                                <div class="text-sm text-gray-500">{{ $t('genie.idea_images_desc') }}</div>
+                                <Error :message="form.errors.images"/>
+                            </template>
+                        </VerticalGroup>
+                    </div>
+
+                    <VerticalGroup :force-full-width="true" class="s-container mt-lg mx-auto">
                         <template #title>
                             <label>{{ $t('genie.idea_publish_to') }}</label>
                         </template>
@@ -511,7 +595,7 @@ const approveIdea = () => {
                         </template>
                     </VerticalGroup>
 
-                    <VerticalGroup class="form-field mt-lg mx-auto">
+                    <VerticalGroup :force-full-width="true" class="s-container mt-lg mx-auto">
 
                         <template #title>
                             <label for="status">{{ $t('general.status') }}

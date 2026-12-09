@@ -8,15 +8,10 @@ trait WithFieldOptions
 {
     use WithTitle;
 
-    /**
-     * @param string $value
-     * @param bool $first
-     * @return Collection
-     */
     public static function withFieldOptions(string $value = '', bool $first = false): Collection
     {
         $withFieldOptions = collect(self::cases())
-            ->map(function ($enum) use ($value) {
+            ->map(function ($enum) {
                 return collect([
                     'name' => $enum->name,
                     'value' => $enum->value,
@@ -29,59 +24,36 @@ trait WithFieldOptions
                     'isInput' => $enum->isInput(),
                     'isFile' => $enum->isFile(),
                     'isOutput' => $enum->isOutput(),
+                    'isHeading' => $enum->isHeading(),
                     'isRadio' => $enum->isRadio(),
                 ]);
             })->filter(function ($item) use ($value) {
-                return ($value === '' || (int) $value === $item['value']);
+                return $value === '' || (int) $value === $item['value'];
             });
 
         return $first ? $withFieldOptions->first() : $withFieldOptions;
     }
 
-    /**
-     * @return bool
-     */
     abstract public function hasGroups(): bool;
 
-    /**
-     * @return bool
-     */
     abstract public function hasLength(): bool;
 
-    /**
-     * @return bool
-     */
     abstract public function hasMulti(): bool;
 
-    /**
-     * @return bool
-     */
     abstract public function hasOptions(): bool;
 
-    /**
-     * @return bool
-     */
     abstract public function hasRows(): bool;
 
-    /**
-     * @return bool
-     */
     abstract public function isInput(): bool;
 
-    /**
-     * @return bool
-     */
     abstract public function isOutput(): bool;
 
     /**
-     * @return bool
+     * Whether the field is a heading on the strategy presentation rather than a value.
      */
+    abstract public function isHeading(): bool;
+
     abstract public function isFile(): bool;
 
-    /**
-     * @return bool
-     */
     abstract public function isRadio(): bool;
-
 }
-

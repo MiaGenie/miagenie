@@ -3,6 +3,7 @@
 use App\Http\Controllers\MixpostEnterprise\DashboardController;
 use App\Http\Controllers\Workspace\BriefingsController;
 use App\Http\Controllers\Workspace\DeleteIdeasController;
+use App\Http\Controllers\Workspace\FaqsController;
 use App\Http\Controllers\Workspace\GenerateGeniePostsController;
 use App\Http\Controllers\Workspace\GeniePostsController;
 use App\Http\Controllers\Workspace\IdeasController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Workspace\MetricsController;
 use App\Http\Controllers\Workspace\RestoreIdeasController;
 use App\Http\Controllers\Workspace\StrategiesController;
 use App\Http\Controllers\Workspace\StrategyPresentationController;
+use App\Http\Controllers\Workspace\WelcomeModalsController;
 use Illuminate\Support\Facades\Route;
 use Inovector\Mixpost\Enums\WorkspaceUserRole;
 use Inovector\Mixpost\Http\Base\Middleware\CheckWorkspaceUser;
@@ -72,4 +74,8 @@ Route::middleware(array_merge([
             Route::post('{post}/images/{file}/restore', [GeniePostsController::class, 'restoreImage'])->name('restoreImage');
             Route::post('{post}/retry', [GeniePostsController::class, 'retry'])->name('retry');
         });
+
+        // help: the FAQs page and the welcome modals, open to every role
+        Route::get('faqs', FaqsController::class)->name('faqs.index');
+        Route::post('welcome-modals/{welcomeModal}/dismiss', [WelcomeModalsController::class, 'dismiss'])->name('welcome_modals.dismiss');
     });

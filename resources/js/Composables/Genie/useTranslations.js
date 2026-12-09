@@ -35,10 +35,21 @@ const useTranslations = () => {
             .catch(fail);
     };
 
+    /**
+     * Translate every translatable attribute of a record written in any locale (faq,
+     * faq_category, welcome_modal) from one locale into others; the server stores the result.
+     */
+    const translateRecord = (type, id, from, to) => {
+        return axios.post(route('genie.admin.translations.record', {type, record: id}), {from, to})
+            .then((response) => response.data)
+            .catch(fail);
+    };
+
     return {
         load,
         save,
         translate,
+        translateRecord,
     };
 };
 

@@ -5,9 +5,9 @@ import {cloneDeep, find, isEqual} from "lodash";
 import {useI18n} from "vue-i18n";
 import useNotifications from "@/Composables/useNotifications";
 import SectionCard from "@/Components/Genie/Strategy/SectionCard.vue";
-import SchemaNode from "@/Components/Genie/Strategy/SchemaNode.vue";
-import SectionMember from "@/Components/Genie/Strategy/SectionMember.vue";
-import {fieldsOf, groupSections, sectionVariant} from "@/Composables/Genie/useStrategySections.js";
+import SectionContent from "@/Components/Genie/Strategy/SectionContent.vue";
+import SectionGroup from "@/Components/Genie/Strategy/SectionGroup.vue";
+import {entryField, entryFields, groupEntries, sectionVariant, showsTitle} from "@/Composables/Genie/useStrategySections.js";
 import PrimaryButton from "@/Components/Button/PrimaryButton.vue";
 import SecondaryButton from "@/Components/Button/SecondaryButton.vue";
 import Save from "@/Icons/Genie/Save.vue";
@@ -54,24 +54,26 @@ const readOnly = computed(() => status.value === 'approved');
 
 /**
  * Only the fields the run actually wrote are worth a card; a version can carry fields an older
- * strategy never filled.
+ * strategy never filled. A visual field has nothing to write: it is kept as the heading of the
+ * fields grouped under it.
  */
 const sections = computed(() => {
     return props.fieldList.filter((field) => {
-        return props.schemas[field.code_name] && content.value[field.code_name] !== undefined;
+        return field.is_group || (props.schemas[field.code_name] && content.value[field.code_name] !== undefined);
     });
 });
 
 /**
- * The cards drawn: a merged field joins the card before it.
+ * What the page draws, in order: cards (a merged field joins the card before it) and the groups
+ * headed by visual fields.
  */
-const groups = computed(() => groupSections(sections.value));
+const entries = computed(() => groupEntries(sections.value));
 
 const isEdited = (codeName) => !isEqual(content.value[codeName], original[codeName]);
 
-const isGroupEdited = (group) => fieldsOf(group).some((field) => isEdited(field.code_name));
+const isEntryEdited = (entry) => entryFields(entry).some((field) => isEdited(field.code_name));
 
-const editedCount = computed(() => sections.value.filter((field) => isEdited(field.code_name)).length);
+const editedCount = computed(() => sections.value.filter((field) => !field.is_group && isEdited(field.code_name)).length);
 
 const update = (codeName, value) => {
     content.value = {...content.value, [codeName]: value};
@@ -122,7 +124,7 @@ const approve = () => {
                     <div class="min-w-0">
                         <h1 class="font-title text-2xl font-bold text-black">{{ $t('genie.strategy') }}</h1>
                         <p class="mt-0.5 text-xs text-gray-400">
-                            {{ groups.length }} · {{ $t('genie.strategy_' + status) }}
+                            {{ entries.length }} · {{ $t('genie.strategy_' + status) }}
                             <span v-if="editedCount" class="ml-1 text-primary-500">
                                 · {{ editedCount }}
                             </span>
@@ -157,17 +159,17 @@ const approve = () => {
 
                 <nav class="sticky top-28 hidden w-56 shrink-0 lg:block">
                     <ul class="flex flex-col gap-0.5">
-                        <li v-for="(group, index) in groups" :key="group.lead.code_name">
+                        <li v-for="(entry, index) in entries" :key="entryField(entry).code_name">
                             <a
-                                :href="`#section-${group.lead.code_name}`"
+                                :href="`#section-${entryField(entry).code_name}`"
                                 class="flex items-center gap-xs rounded-lg px-2 py-1.5 text-xs text-gray-500 transition-colors hover:bg-primary-50 hover:text-primary-500"
                             >
                                 <span class="w-5 shrink-0 text-right font-mono text-[10px] text-gray-300">
                                     {{ String(index + 1).padStart(2, '0') }}
                                 </span>
-                                <span class="truncate">{{ group.lead.name }}</span>
+                                <span class="truncate">{{ entryField(entry).name }}</span>
                                 <span
-                                    v-if="isGroupEdited(group)"
+                                    v-if="isEntryEdited(entry)"
                                     class="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-primary-500"
                                 ></span>
                             </a>
@@ -176,47 +178,47 @@ const approve = () => {
                 </nav>
 
                 <div class="flex min-w-0 flex-1 flex-col gap-lg">
-                    <SectionCard
-                        v-for="(group, index) in groups"
-                        :id="`section-${group.lead.code_name}`"
-                        :key="group.lead.code_name"
-                        :title="group.lead.name"
-                        :description="group.lead.description"
-                        :icon="group.lead.icon_path ?? ''"
-                        :index="index"
-                        :accent="index"
-                        :edited="isGroupEdited(group)"
-                        :variant="sectionVariant(group.lead)"
-                        :styles="group.lead.class ?? ''"
-                    >
-                        <template #badge>{{ $t('general.edit') }}</template>
-
-                        <SchemaNode
-                            :schema="schemas[group.lead.code_name]"
-                            :meta="meta[group.lead.code_name]"
-                            :model-value="content[group.lead.code_name]"
+                    <template v-for="(entry, index) in entries" :key="entryField(entry).code_name">
+                        <SectionGroup
+                            v-if="entry.kind === 'group'"
+                            :heading="entry.heading"
+                            :layout="entry.layout"
+                            :sections="entry.sections"
+                            :index="index"
+                            :schemas="schemas"
+                            :meta="meta"
+                            :content="content"
                             :read-only="readOnly"
-                            @update:model-value="update(group.lead.code_name, $event)"
+                            :is-edited="isEdited"
+                            @update="update"
                         />
 
-                        <SectionMember
-                            v-for="field in group.members"
-                            :id="`section-${field.code_name}`"
-                            :key="field.code_name"
-                            :title="field.name"
-                            :description="field.description ?? ''"
-                            :icon="field.icon_path ?? ''"
-                            :styles="field.class ?? ''"
+                        <SectionCard
+                            v-else
+                            :id="`section-${entry.section.lead.code_name}`"
+                            :title="entry.section.lead.name"
+                            :description="entry.section.lead.description"
+                            :icon="entry.section.lead.icon_path ?? ''"
+                            :index="index"
+                            :accent="index"
+                            :edited="isEntryEdited(entry)"
+                            :variant="sectionVariant(entry.section.lead)"
+                            :styles="entry.section.lead.class ?? ''"
+                            :show-title="showsTitle(entry.section.lead)"
                         >
-                            <SchemaNode
-                                :schema="schemas[field.code_name]"
-                                :meta="meta[field.code_name]"
-                                :model-value="content[field.code_name]"
+                            <template #badge>{{ $t('general.edit') }}</template>
+
+                            <SectionContent
+                                :section="entry.section"
+                                :schemas="schemas"
+                                :meta="meta"
+                                :content="content"
                                 :read-only="readOnly"
-                                @update:model-value="update(field.code_name, $event)"
+                                presentation
+                                @update="update"
                             />
-                        </SectionMember>
-                    </SectionCard>
+                        </SectionCard>
+                    </template>
                 </div>
 
             </div>

@@ -1,5 +1,5 @@
 <script setup>
-import {computed} from "vue";
+import {computed, provide} from "vue";
 import MdiIcon from "@/Components/DataDisplay/Genie/MdiIcon.vue";
 
 const props = defineProps({
@@ -30,6 +30,21 @@ const props = defineProps({
     index: {
         type: Number,
         default: 0,
+    },
+    /**
+     * Shown instead of the position the index gives, as a section inside a group numbers itself
+     * after the group (`05.2`).
+     */
+    number: {
+        type: String,
+        default: '',
+    },
+    /**
+     * Off when the field's "Show Title" is off: the card is drawn without its header.
+     */
+    showTitle: {
+        type: Boolean,
+        default: true,
     },
     edited: {
         type: Boolean,
@@ -70,6 +85,12 @@ const tone = computed(() => token('strategy-tone-'));
 
 const headerTone = computed(() => tone.value ? '' : accents[props.accent % accents.length]);
 
+/**
+ * The card's colour, for what is drawn inside it to follow (the icons of merged fields and groups):
+ * the field's own tone, or the header's rotating accent.
+ */
+provide('sectionTone', computed(() => tone.value || headerTone.value));
+
 const emphasis = computed(() => token('strategy-emphasis-'));
 
 const animation = computed(() => token('strategy-animate-'));
@@ -78,7 +99,7 @@ const isCompact = computed(() => props.variant === 'compact');
 
 const isFeature = computed(() => props.variant === 'feature');
 
-const number = computed(() => String(props.index + 1).padStart(2, '0'));
+const shownNumber = computed(() => props.number || String(props.index + 1).padStart(2, '0'));
 </script>
 <template>
     <section
@@ -89,6 +110,7 @@ const number = computed(() => String(props.index + 1).padStart(2, '0'));
         ]"
     >
         <header
+            v-if="showTitle"
             :class="[
                 'flex items-center justify-between gap-sm px-lg',
                 headerTone,
@@ -119,7 +141,7 @@ const number = computed(() => String(props.index + 1).padStart(2, '0'));
                             isCompact ? 'text-(--strategy-accent)' : 'text-white/70',
                         ]"
                     >
-                        {{ number }}
+                        {{ shownNumber }}
                     </p>
                     <h2
                         :class="[
