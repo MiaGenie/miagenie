@@ -10,6 +10,9 @@ import VectorIcon from "@/Icons/Genie/Vector.vue";
 import AIModelIcon from "@/Icons/Genie/AIModel.vue";
 import RunIcon from "@/Icons/Genie/Run.vue";
 import LogsIcon from "@/Icons/Genie/Logs.vue";
+import QuestionMarkCircleIcon from "@/Icons/Genie/QuestionMarkCircle.vue";
+import TagIcon from "@/Icons/Tag.vue";
+import WelcomeIcon from "@/Icons/ChatBubbleBottomCenterText.vue";
 </script>
 <template>
     <MenuGroupHeader>
@@ -64,6 +67,32 @@ import LogsIcon from "@/Icons/Genie/Logs.vue";
                 <LogsIcon/>
             </template>
             {{ $t('genie.logs') }}
+        </MenuItem>
+
+        <MenuDelimiter/>
+
+        <MenuItem :url="route('genie.admin.faqs.index')"
+                  :active="$page.component === 'Genie/Admin/Faqs/Index'">
+            <template #icon>
+                <QuestionMarkCircleIcon/>
+            </template>
+            {{ $t('genie.faqs') }}
+        </MenuItem>
+
+        <MenuItem :url="route('genie.admin.faq_categories.index')"
+                  :active="$page.component === 'Genie/Admin/FaqCategories/Index'">
+            <template #icon>
+                <TagIcon/>
+            </template>
+            {{ $t('genie.faq_categories') }}
+        </MenuItem>
+
+        <MenuItem :url="route('genie.admin.welcome_modals.index')"
+                  :active="$page.component === 'Genie/Admin/WelcomeModals/Index'">
+            <template #icon>
+                <WelcomeIcon/>
+            </template>
+            {{ $t('genie.welcome_modals') }}
         </MenuItem>
 
         <MenuDelimiter/>

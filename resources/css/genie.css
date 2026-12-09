@@ -595,6 +595,33 @@
         }
     }
 
+    /* Admin-written help (FAQ answers, welcome modals): EditorClassic HTML shown to users. */
+    .help_content {
+        @apply text-gray-700 leading-relaxed;
+
+        & > * + * {
+            @apply mt-sm;
+        }
+        & h1, & h2, & h3, & h4 {
+            @apply font-semibold text-gray-900;
+        }
+        & ul {
+            @apply list-disc list-outside pl-lg;
+        }
+        & ol {
+            @apply list-decimal list-outside pl-lg;
+        }
+        & a {
+            @apply text-primary-500 underline;
+        }
+        & blockquote {
+            @apply border-l-4 border-gray-200 pl-md italic;
+        }
+        & img {
+            @apply max-w-full h-auto rounded-md;
+        }
+    }
+
 }
 /*
  * Strategy presentation styling. Every class here is a StrategyStyle token (app/Enums/StrategyStyle.php)

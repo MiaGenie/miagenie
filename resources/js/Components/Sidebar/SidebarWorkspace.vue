@@ -16,6 +16,7 @@ import ChartBarIcon from "@/Icons/ChartBar.vue"
 import UserMenu from "@/Components/Navigation/UserMenu.vue";
 import GenieWorkspaceMenu from "@/Components/Navigation/Genie/GenieWorkspaceMenu.vue";
 import DashboardIcon from "@/Icons/Dashboard.vue";
+import QuestionMarkCircleIcon from "@/Icons/Genie/QuestionMarkCircle.vue";
 import WebhooksIcon from "@/Icons/Webhooks.vue";
 import RectangleGroup from "../../Icons/RectangleGroup.vue";
 import Forward from "../../Icons/Forward.vue";
@@ -50,6 +51,13 @@ const {isWorkspaceAdminRole, isWorkspaceEditorRole} = useWorkspace();
                         <DashboardIcon/>
                     </template>
                     {{ $t("dashboard.dashboard") }}
+                </MenuItem>
+                <MenuItem :url="route('genie.faqs.index', {workspace: workspaceCtx.id})"
+                          :active="$page.component === 'Genie/Workspace/Faqs/Index'">
+                    <template #icon>
+                        <QuestionMarkCircleIcon/>
+                    </template>
+                    {{ $t("genie.faqs") }}
                 </MenuItem>
             </MenuGroupBody>
             <MenuDelimiter/>

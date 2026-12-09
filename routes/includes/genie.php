@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\ConfigsController;
+use App\Http\Controllers\Admin\FaqCategoriesController;
+use App\Http\Controllers\Admin\FaqsController;
 use App\Http\Controllers\Admin\FilesController;
 use App\Http\Controllers\Admin\LogsController;
 use App\Http\Controllers\Admin\ModelProfilesController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Admin\VectorsController;
 use App\Http\Controllers\Admin\VersionFieldOptionsController;
 use App\Http\Controllers\Admin\VersionFieldsController;
 use App\Http\Controllers\Admin\VersionsController;
+use App\Http\Controllers\Admin\WelcomeModalsController;
 use Illuminate\Support\Facades\Route;
 use Inovector\Mixpost\Http\Base\Middleware\Admin;
 
@@ -24,6 +27,8 @@ Route::name('admin.')->prefix('admin')->middleware([Admin::class])->group(functi
         Route::put('/', [TranslationsController::class, 'update'])->name('update');
         Route::post('translate', [TranslationsController::class, 'translate'])->name('translate');
     });
+
+    Route::post('translations/{type}/{record}', [TranslationsController::class, 'translateRecord'])->name('translations.record');
 
     Route::prefix('versions')->name('versions.')->group(function () {
         Route::get('/', [VersionsController::class, 'index'])->name('index');
@@ -94,6 +99,33 @@ Route::name('admin.')->prefix('admin')->middleware([Admin::class])->group(functi
         Route::get('{model_profile}', [ModelProfilesController::class, 'edit'])->name('edit');
         Route::put('{model_profile}', [ModelProfilesController::class, 'update'])->name('update');
         Route::delete('{model_profile}', [ModelProfilesController::class, 'destroy'])->name('delete');
+    });
+
+    Route::prefix('faqs')->name('faqs.')->group(function () {
+        Route::get('/', [FaqsController::class, 'index'])->name('index');
+        Route::get('create', [FaqsController::class, 'create'])->name('create');
+        Route::post('store', [FaqsController::class, 'store'])->name('store');
+        Route::get('{faq}', [FaqsController::class, 'edit'])->name('edit');
+        Route::put('{faq}', [FaqsController::class, 'update'])->name('update');
+        Route::delete('{faq}', [FaqsController::class, 'destroy'])->name('delete');
+    });
+
+    Route::prefix('faq_categories')->name('faq_categories.')->group(function () {
+        Route::get('/', [FaqCategoriesController::class, 'index'])->name('index');
+        Route::get('create', [FaqCategoriesController::class, 'create'])->name('create');
+        Route::post('store', [FaqCategoriesController::class, 'store'])->name('store');
+        Route::get('{faq_category}', [FaqCategoriesController::class, 'edit'])->name('edit');
+        Route::put('{faq_category}', [FaqCategoriesController::class, 'update'])->name('update');
+        Route::delete('{faq_category}', [FaqCategoriesController::class, 'destroy'])->name('delete');
+    });
+
+    Route::prefix('welcome_modals')->name('welcome_modals.')->group(function () {
+        Route::get('/', [WelcomeModalsController::class, 'index'])->name('index');
+        Route::get('create', [WelcomeModalsController::class, 'create'])->name('create');
+        Route::post('store', [WelcomeModalsController::class, 'store'])->name('store');
+        Route::get('{welcome_modal}', [WelcomeModalsController::class, 'edit'])->name('edit');
+        Route::put('{welcome_modal}', [WelcomeModalsController::class, 'update'])->name('update');
+        Route::delete('{welcome_modal}', [WelcomeModalsController::class, 'destroy'])->name('delete');
     });
 
     Route::prefix('files')->name('files.')->group(function () {

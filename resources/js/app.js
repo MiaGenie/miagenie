@@ -16,7 +16,7 @@ import {vTooltip} from 'floating-vue'
 import vSelect from "vue-select";
 import Confirmation from "@/Plugins/Confirmation/Confirmation";
 import AuthPasswordConfirmation from "@/Plugins/AuthPasswordConfirmation/AuthPasswordConfirmation";
-import WorkspaceLayout from '@/Layouts/Workspace.vue';
+import WorkspaceLayout from '@/Layouts/Genie/Workspace.vue';
 import {i18n} from '@/Services/i18n.js'
 
 const appName = window.document.getElementsByTagName('title')[0]?.innerText || 'Miagenie';

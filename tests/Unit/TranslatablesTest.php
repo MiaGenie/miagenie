@@ -2,10 +2,13 @@
 
 namespace Tests\Unit;
 
+use App\Models\Faq;
+use App\Models\FaqCategory;
 use App\Models\RuleStep;
 use App\Models\VersionField;
 use App\Models\VersionFieldOption;
 use App\Models\VersionFieldSubField;
+use App\Models\WelcomeModal;
 use App\Support\Translatables;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -15,12 +18,15 @@ class TranslatablesTest extends TestCase
 {
     public function test_every_type_maps_to_a_translatable_model(): void
     {
-        $this->assertSame(['field', 'option', 'sub_field', 'step'], Translatables::types());
+        $this->assertSame(['field', 'option', 'sub_field', 'step', 'faq', 'faq_category', 'welcome_modal'], Translatables::types());
 
         $this->assertSame(VersionField::class, Translatables::modelFor('field'));
         $this->assertSame(VersionFieldOption::class, Translatables::modelFor('option'));
         $this->assertSame(VersionFieldSubField::class, Translatables::modelFor('sub_field'));
         $this->assertSame(RuleStep::class, Translatables::modelFor('step'));
+        $this->assertSame(Faq::class, Translatables::modelFor('faq'));
+        $this->assertSame(FaqCategory::class, Translatables::modelFor('faq_category'));
+        $this->assertSame(WelcomeModal::class, Translatables::modelFor('welcome_modal'));
         $this->assertNull(Translatables::modelFor('workspace'));
     }
 
@@ -95,5 +101,29 @@ class TranslatablesTest extends TestCase
         $this->assertSame('Nome', $translations['pt-PT']);
         $this->assertSame('', $translations['es-ES']);
         $this->assertArrayNotHasKey('en-GB', $translations);
+    }
+
+    public function test_only_content_written_per_locale_is_translated_as_a_record(): void
+    {
+        $this->assertTrue(Translatables::isLocaleContent(Faq::class));
+        $this->assertTrue(Translatables::isLocaleContent(new FaqCategory));
+        $this->assertTrue(Translatables::isLocaleContent(WelcomeModal::class));
+        $this->assertFalse(Translatables::isLocaleContent(VersionField::class));
+        $this->assertFalse(Translatables::isLocaleContent(new RuleStep));
+    }
+
+    public function test_locales_list_every_configured_locale(): void
+    {
+        $this->assertSame(['de-DE', 'en-GB', 'es-ES', 'fr-FR', 'it-IT', 'pt-PT'], Translatables::locales());
+    }
+
+    public function test_an_edit_page_opens_on_the_asked_locale_else_the_first_written_one(): void
+    {
+        app()->setLocale('fr-FR');
+
+        $this->assertSame('pt-PT', Translatables::activeLocale('pt-PT', ['en-GB']));
+        $this->assertSame('en-GB', Translatables::activeLocale('xx-XX', ['en-GB', 'pt-PT']));
+        $this->assertSame('en-GB', Translatables::activeLocale(null, ['en-GB']));
+        $this->assertSame('fr-FR', Translatables::activeLocale(null, []));
     }
 }
