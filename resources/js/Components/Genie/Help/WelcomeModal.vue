@@ -9,8 +9,8 @@ import X from "@/Icons/X.vue";
 const {t: $t} = useI18n();
 
 /**
- * The modal a page opens the first time the user visits it. Next to the close button, a
- * checkbox to dismiss every welcome modal at once; closing reports which it was.
+ * The modal a page opens the first time the user visits it. In the footer, left of the Close
+ * button, a checkbox to dismiss every welcome modal at once; closing reports which it was.
  */
 const props = defineProps({
     welcome: {
@@ -34,14 +34,7 @@ const close = () => {
 <template>
     <DialogModal :show="welcome !== null" max-width="2xl" :scrollable-body="true" @close="close">
         <template #header>
-            <div class="flex w-full flex-wrap items-center justify-between gap-md pr-md rtl:pr-0 rtl:pl-md">
-                <span class="font-semibold">{{ welcome?.title }}</span>
-
-                <label class="flex items-center gap-xs text-sm text-gray-500 cursor-pointer">
-                    <Checkbox v-model:checked="dismissAll"/>
-                    {{ $t("genie.welcome_dismiss_all") }}
-                </label>
-            </div>
+            <span class="font-semibold">{{ welcome?.title }}</span>
         </template>
 
         <template #body>
@@ -49,12 +42,19 @@ const close = () => {
         </template>
 
         <template #footer>
-            <SecondaryButton @click="close">
-                {{ $t("general.close") }}
-                <template #icon>
-                    <X/>
-                </template>
-            </SecondaryButton>
+            <div class="flex flex-wrap items-center justify-end gap-md">
+                <label class="flex items-center gap-xs text-sm text-gray-500 cursor-pointer">
+                    <Checkbox v-model:checked="dismissAll"/>
+                    {{ $t("genie.welcome_dismiss_all") }}
+                </label>
+
+                <SecondaryButton @click="close">
+                    {{ $t("general.close") }}
+                    <template #icon>
+                        <X/>
+                    </template>
+                </SecondaryButton>
+            </div>
         </template>
     </DialogModal>
 </template>
