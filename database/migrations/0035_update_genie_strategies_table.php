@@ -12,10 +12,13 @@ return new class extends Migration
      * created by the new pipeline has no legacy run to point at.
      *
      * The old pipeline keeps setting the column while it is still in use.
+     *
+     * The foreign key goes first: MySQL refuses to drop a column a constraint still needs.
      */
     public function up(): void
     {
         Schema::table('genie_strategies', function (Blueprint $table) {
+            $table->dropForeign(['run_id']);
             $table->dropColumn(['run_id']);
         });
     }
